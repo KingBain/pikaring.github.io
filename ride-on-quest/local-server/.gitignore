@@ -1,0 +1,5 @@
+*.sqlite
+*.sqlite-*
+backups/
+save.json
+ride-on-quest-save-*.json

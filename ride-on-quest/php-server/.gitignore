@@ -1,0 +1,4 @@
+/private/config.php
+*.zip
+save.json
+database.sql

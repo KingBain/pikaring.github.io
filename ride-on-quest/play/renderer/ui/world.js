@@ -77,7 +77,7 @@
       layer: q('.layer'),
       tick,
       grade: gradeNow,   // 勾配で送るときに使う
-      toggleTurn: () => RD.toggle(ride),
+      toggleTurn: key => RD.toggle(ride, key),
       // 今来た道を引き返す（2026-10-23 ユーザー要望）。canReverse：引き返せる走りか（試練・レースは不可）。reverseWait：押せるまでの秒数。道端の NPC は片づけ、カメラはなめらかに回る
       canReverse: () => RD.canReverse(ride), reverseWait: () => RD.reverseWait(ride),
       reverse: () => { if (!RD.reverse(ride)) return false; v = RD.speedAfterReverse(v); side.clear(); if (v3 && v3.uturn) v3.uturn(); return true; },

@@ -1089,3 +1089,25 @@ body:has(.end-choice) .turn { bottom: 2%; }
 .select .hero-card.soon .name { font-size: min(18px, 1.05em); }
 /* 知らせ（.hud-note。「トレーナーから値が届いていません…」など、2 行になる）は、パソコンの横長では右の列（負荷の行）の左に出す（2026-11-15 NOZA V の画面：知らせが「負荷 0.0%」に重なっていた。右の列は地図のすぐ下なので上へは動かせない）。スマホの縦・横は重ならないので、そのまま */
 @media (min-width: 601px) and (min-height: 501px) { .hud-note { right: 12%; } }
+
+/* City intersections share a single row, with room for a straight exit. */
+#screen .turn.urban {
+  left: 4%; right: 4%; transform: none; justify-content: center; gap: 1cqw;
+}
+#screen .turn.urban .turn-side {
+  display: flex; flex: 0 1 28%; flex-direction: column; align-items: center;
+  min-width: 0; min-height: 44px; gap: 2px; padding: 4px 6px;
+  font: inherit; color: white; opacity: 1; background: #161725ed;
+}
+#screen .turn.urban .turn-side.lit {
+  color: #ffdc75; border-color: currentColor; background: #443117;
+}
+#screen .turn.urban .turn-side b { font: bold clamp(18px, 4cqh, 30px)/1 sans-serif; }
+#screen .turn.urban .turn-side small {
+  font: 600 clamp(12px, 2.3cqh, 18px)/1.2 system-ui, sans-serif;
+  color: inherit; white-space: normal; overflow-wrap: anywhere; text-align: center;
+}
+.turn-distance {
+  position: absolute; bottom: 100%; background: #161725ed; padding: 3px 9px;
+  color: white; font: 600 clamp(12px, 2.3cqh, 18px) system-ui, sans-serif;
+}

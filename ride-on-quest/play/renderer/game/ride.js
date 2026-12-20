@@ -1,7 +1,6 @@
-/* 島の道の網を走る（旅もフリーライドも共通）。画面にもトレーナーにも触らない。
-   いまの道（net.roads の添え字）・進む向き（+1＝a→b、−1＝b→a）・道の上の距離 s（a から、m）で位置を持つ。
-   道の端（分かれ道）に着くと、来た道を除く2本（左・右）のどちらかへ進む。何もしないときの向きは決まりで選ぶ（下の defaultTurn）。
-   手前では「approach」を知らせ、スペースキー（toggle）で反対側へ切り替えられる。道の網は renderer/game/roadnet.js。 */
+/* Shared ride model. The road index and offset from endpoint a identify the rider.
+   Travel direction is +1 toward b or -1 toward a. Space cycles the next junction's
+   exits, and direct selection uses the displayed option key. */
 (function (root) {
   const RN = typeof require !== 'undefined' ? require('./roadnet.js') : root.RQ.roadnet;
   const GRADE_SPAN = 20;   // 勾配はこの距離（m）の前後の標高差から出す
@@ -26,7 +25,7 @@
   function createRide({ net, start, minutes = 60, force = null, quiet = false, tie = null, goal = null, plan = null }) {
     const road = net.roads[start.road], dir = start.dir || 1;
     const ride = { net, road: start.road, dir, s: start.s != null ? start.s : (dir > 0 ? 0 : road.len), total: minutes * 60, clock: 0, ridden: 0, done: false,
-      visits: new Array(net.roads.length).fill(0), lastTurn: 'right', tie, flip: false, approached: false, sinceTurn: 99, sinceReverse: 99, force, quiet, goal, finishTime: null, turns: 0, cache: new Map(),
+      visits: new Array(net.roads.length).fill(0), lastTurn: 'right', tie, selected: null, approached: false, sinceTurn: 99, sinceReverse: 99, force, quiet, goal, finishTime: null, turns: 0, cache: new Map(),
       plan: plan && plan.seq.length ? { seq: plan.seq, loop: !!plan.loop, idx: new Map(plan.seq.map((x, i) => [skey(x.road, x.dir), i])) } : null };
     ride.visits[start.road] = 1;
     return ride;
@@ -41,10 +40,11 @@
     const net = ride.net, best = new Map([[key, 0]]), todo = [st];
     let found = Infinity;
     if (ride.plan.idx.has(key)) found = 0;
-    for (let g = 0; found === Infinity && todo.length && g < 200; g++) {
+    while (todo.length && found !== 0) {
       todo.sort((a, b) => best.get(skey(a.road, a.dir)) - best.get(skey(b.road, b.dir)));
       const cur = todo.shift(), c = best.get(skey(cur.road, cur.dir)) + net.roads[cur.road].len, o = RN.outgoing(net, cur.road, cur.dir);
-      for (const nx of [o.left, o.right]) {
+      if (c >= found) continue;
+      for (const nx of o.options) {
         const k = skey(nx.road, nx.dir);
         if (ride.plan.idx.has(k)) { found = Math.min(found, c); continue; }
         if (!best.has(k) || best.get(k) > c) { best.set(k, c); todo.push(nx); }
@@ -56,46 +56,82 @@
   // コースが決まっているとき（ride.plan）の向き：コースの道の上なら、コースのつぎの道。外れたら、コースの道へ早く戻れるほう。
   // 決められなければ null
   function planTurn(ride, outs) {
-    const P = ride.plan, iL = P.idx.get(skey(outs.left.road, outs.left.dir)), iR = P.idx.get(skey(outs.right.road, outs.right.dir)), iIn = P.idx.get(skey(outs.inRoad, outs.inDir));
-    if (iIn != null) {
-      const nx = iIn + 1 < P.seq.length ? iIn + 1 : (P.loop ? 0 : -1);
-      return nx >= 0 && iL === nx ? 'left' : nx >= 0 && iR === nx ? 'right' : null;
+    const plan = ride.plan;
+    const i = plan.idx.get(skey(outs.inRoad, outs.inDir));
+    if (i != null) {
+      const next = plan.seq[i + 1] || (plan.loop && plan.seq[0]);
+      return outs.options.find(o => o.road === next?.road && o.dir === next.dir)?.key;
     }
-    const dl = distToPlan(ride, outs.left), dr = distToPlan(ride, outs.right);
-    return dl === dr ? null : dl < dr ? 'left' : 'right';
+    const costs = outs.options.map(o => distToPlan(ride, o));
+    const best = Math.min(...costs);
+    if (best < Infinity && costs.indexOf(best) === costs.lastIndexOf(best))
+      return outs.options[costs.indexOf(best)].key;
   }
-  // 何もしないときの向き：コースがあれば、コースどおり（planTurn）。なければ（旅の続き・自由に走る）：
-  // まだ通っていない道（通った回数が少ない道）を優先。同じなら左右を交互に（同じ入力なら同じ結果）。
-  // 旅のはじめの10分は、きつい道（最大12%超）を避ける
+
   function defaultTurn(ride, outs) {
-    if (ride.plan) { const t = planTurn(ride, outs); if (t) return t; }
-    const L = outs.left, R = outs.right, gl = ride.net.roads[L.road].maxGrade, gr = ride.net.roads[R.road].maxGrade;
-    if (ride.clock < WARM_SEC && (gl > STEEP) !== (gr > STEEP)) return gl > STEEP ? 'right' : 'left';
-    const vl = ride.visits[L.road], vr = ride.visits[R.road];
-    if (vl !== vr) return vl < vr ? 'left' : 'right';
+    let choices = outs.options;
+    if (choices.length === 1) return choices[0].key;
+    if (ride.force) {
+      const allowed = choices.filter(o => ride.force.has(o.road));
+      if (allowed.length) choices = allowed;
+    }
+    if (ride.plan) {
+      const planned = planTurn(ride, outs);
+      if (choices.some(o => o.key === planned)) return planned;
+    }
+    if (ride.clock < WARM_SEC) {
+      const easy = choices.filter(o => ride.net.roads[o.road].maxGrade <= STEEP);
+      if (easy.length) choices = easy;
+    }
+    const fewest = Math.min(...choices.map(o => ride.visits[o.road]));
+    choices = choices.filter(o => ride.visits[o.road] === fewest);
+    if (choices.length === 1) return choices[0].key;
+    if (outs.urban || outs.options.length > 2)
+      return choices.reduce((a, b) => Math.abs(a.ang) <= Math.abs(b.ang) ? a : b).key;
     return ride.tie ? ride.tie(ride) : (ride.lastTurn === 'left' ? 'right' : 'left');
   }
-  // 次の分かれ道で曲がる向き（切り替えを含む）
+
   function turnNow(ride, outs = outsAt(ride, ride.road, ride.dir)) {
-    if (ride.force) {
-      const l = ride.force.has(outs.left.road), r = ride.force.has(outs.right.road);
-      if (l !== r) return l ? 'left' : 'right';
+    const pick = ride.selected;
+    if (!ride.force && pick && pick.road === outs.inRoad && pick.dir === outs.inDir)
+      return pick.key;
+    return defaultTurn(ride, outs);
+  }
+
+  // Short city blocks can span multiple geometry segments before the next choice.
+  function upcoming(ride, onLink) {
+    let outs = outsAt(ride, ride.road, ride.dir);
+    let remain = ride.dir > 0 ? ride.net.roads[ride.road].len - ride.s : ride.s;
+    for (let i = 0; outs.continue && remain <= APPROACH_MAX && i < ride.net.roads.length; i++) {
+      const {road, dir} = outs.continue;
+      if (onLink) onLink(ride.net.roads[road], dir);
+      remain += ride.net.roads[road].len;
+      outs = outsAt(ride, road, dir);
     }
-    const d = defaultTurn(ride, outs);
-    return ride.flip ? (d === 'left' ? 'right' : 'left') : d;
+    return { outs, remain };
   }
-  // 矢印に出すこと：{ left, right, def（何もしないときの向き）, turn（いまの向き）, remain（分かれ道までの m） }
+
   function choice(ride) {
-    const outs = outsAt(ride, ride.road, ride.dir), road = ride.net.roads[ride.road];
-    return { left: outs.left, right: outs.right, def: defaultTurn(ride, outs), turn: turnNow(ride, outs), remain: ride.dir > 0 ? road.len - ride.s : ride.s };
+    const {outs, remain} = upcoming(ride);
+    return { ...outs, def: defaultTurn(ride, outs), turn: turnNow(ride, outs), remain };
   }
-  // 今来た道を引き返す（2026-10-23 ユーザー要望）：その場で向きを反対にする。位置・距離はそのまま（速さは speedAfterReverse で落とす。下）。コースが決まっている走り（force・goal）と、直後（REVERSE_WAIT 秒）は引き返せない（false）。
-  // 引き返したあとの矢印は、今の向きでふつうに出る（3 秒たってから）。何もしない向きは defaultTurn（コースの道に戻れるほう）
+
+  function toggle(ride, key) {
+    if (ride.force || ride.done) return false;
+    const ch = choice(ride);
+    if (ch.options.length < 2) return false;
+    const i = ch.options.findIndex(o => o.key === ch.turn);
+    const pick = key == null ? ch.options[(i + 1) % ch.options.length] : ch.options.find(o => o.key === key);
+    if (!pick) return false;
+    ride.selected = { road: ch.inRoad, dir: ch.inDir, key: pick.key };
+    return true;
+  }
+
   const canReverse = ride => !ride.done && !ride.force && !ride.goal;
   const reverseWait = ride => Math.max(0, REVERSE_WAIT - ride.sinceReverse);
   function reverse(ride) {
     if (!canReverse(ride) || ride.sinceReverse < REVERSE_WAIT) return false;
-    ride.dir = -ride.dir; ride.flip = false; ride.approached = false; ride.sinceTurn = QUIET_SEC; ride.sinceReverse = 0;   // 矢印は、分かれ道の手前の窓に入っていれば、すぐ出す（引き返した所が分かれ道の近くでも、矢印を飛ばさない）
+    ride.dir = -ride.dir; ride.selected = null; ride.approached = false; ride.sinceTurn = QUIET_SEC; ride.sinceReverse = 0;   // 矢印は、分かれ道の手前の窓に入っていれば、すぐ出す（引き返した所が分かれ道の近くでも、矢印を飛ばさない）
     return true;
   }
   // 引き返したあとの速さ（2026-10-28 ユーザー指示：下り坂で押すと、下りの速さのまま向きだけ変わり、猛スピードで坂を登った）。
@@ -103,7 +139,6 @@
   // 速さを持っているのは画面の側（world.js・ride-view.js の v）なので、reverse が true を返したら、そこで v = speedAfterReverse(v)
   const REVERSE_KMH = 8;
   const speedAfterReverse = v => Math.min(v, REVERSE_KMH / 3.6);
-  const toggle = ride => { if (!ride.force) ride.flip = !ride.flip; return ride.flip; };
 
   // トンネルの中では矢印を出さない（2026-10-23 ユーザー判断：トンネルに入ってから分かれ道になるように見えるため）。出口で出る（出口は分かれ道の約 110〜130 m 手前）。
   // spans：ランドマークのトンネルの区間 [{ road, sa, sb }]（net.placed の span。view3d が置いたあとに setTunnels で渡す）
@@ -143,14 +178,24 @@
       const outs = outsAt(ride, ride.road, ride.dir), turn = turnNow(ride, outs), nx = outs[turn];
       ev.push({ type: 'junction', turn, from: ride.road, to: nx.road, node: nx.from, name: nx.name });
       ride.road = nx.road; ride.dir = nx.dir; ride.s = nx.dir > 0 ? 0 : net.roads[nx.road].len;
-      ride.visits[nx.road]++; ride.lastTurn = turn; ride.flip = false; ride.approached = false; ride.sinceTurn = 0; ride.turns++;
+      ride.visits[nx.road]++;
+      if (!outs.continue) {
+        ride.lastTurn = turn; ride.selected = null; ride.approached = false; ride.sinceTurn = 0; ride.turns++;
+      }
       // 道の名前は、地名の範囲の外で出す。分かれ道が町の中なら、町を出た時に出す（2026-10-28 試走の指摘 9：町に入る直前に「海岸」、出る時に町の名が出ていた）
       const ze = []; ride.pendingRoad = nx.name; zoneStep(ride, ze);
       ev.push({ type: 'road', name: nx.name, show: !ride.zone }); for (const e of ze) if (e.name !== nx.name) ev.push(e);
     }
-    if (!ride.approached && !ride.quiet && ride.sinceTurn >= QUIET_SEC && !tunnelBlock(ride)) {
-      const road = net.roads[ride.road], remain = ride.dir > 0 ? road.len - ride.s : ride.s;
-      if (remain <= Math.max(APPROACH_MIN, Math.min(APPROACH_MAX, Math.max(v, 3) * APPROACH_SEC))) { ride.approached = true; ev.push({ type: 'approach', ...choice(ride) }); }
+    if (!ride.approached && !ride.quiet && !tunnelBlock(ride)) {
+      const remain = ride.dir > 0 ? net.roads[ride.road].len - ride.s : ride.s;
+      const range = Math.max(APPROACH_MIN, Math.min(APPROACH_MAX, Math.max(v, 3) * APPROACH_SEC));
+      if (remain <= range && (ride.sinceTurn >= QUIET_SEC || net.urban || remain <= v * QUIET_SEC)) {
+        const ch = choice(ride);
+        if (!ch.continue && ch.remain <= range) {
+          ride.approached = true;
+          ev.push({ type: 'approach', ...ch });
+        }
+      }
     }
     if (ride.goal && ride.ridden >= ride.goal) {   // ゴール：その歩の中で、距離が goal に達した時刻
       const f = step0 > 0 ? Math.max(0, Math.min(1, (ride.goal - ridden0) / step0)) : 1;
@@ -183,7 +228,7 @@
       if (d - walked <= remain) return pointAt(r, s + dir * (d - walked));
       walked += remain;
       const outs = first ? outsAt(ride, road, dir) : RN.outgoing(net, road, dir);
-      const turn = first ? turnNow(ride, outs) : defaultTurn(ride, outs), nx = outs[turn]; first = false;
+      const turn = first ? turnNow(ride, outs) : defaultTurn(ride, outs), nx = outs[turn]; first = first && !!outs.continue;
       road = nx.road; dir = nx.dir; s = dir > 0 ? 0 : net.roads[road].len;
     }
     const r = net.roads[road]; return pointAt(r, s);
@@ -199,7 +244,7 @@
       if (want - walked <= remain) { s += dir * (want - walked); break; }
       walked += remain;
       const outs = first ? outsAt(ride, road, dir) : RN.outgoing(net, road, dir);
-      const turn = first ? turnNow(ride, outs) : defaultTurn(ride, outs), nx = outs[turn]; first = false;
+      const turn = first ? turnNow(ride, outs) : defaultTurn(ride, outs), nx = outs[turn]; first = first && !!outs.continue;
       road = nx.road; dir = nx.dir; s = dir > 0 ? 0 : net.roads[road].len;
     }
     return { road, dir: back ? -dir : dir, s };
@@ -219,16 +264,19 @@
     const net = ride.net, road = net.roads[ride.road], now = [], next = [];
     const line = (r, from, to, out) => { const n = Math.max(1, Math.ceil(Math.abs(to - from) / stepM)); for (let k = 0; k <= n; k++) { const p = pointAt(r, from + (to - from) * k / n); out.push([p.lat, p.lon]); } };
     line(road, ride.s, ride.dir > 0 ? road.len : 0, now);
-    const outs = outsAt(ride, ride.road, ride.dir), nx = outs[turnNow(ride, outs)], nr = net.roads[nx.road];
+    const {outs} = upcoming(ride, (link, dir) => {
+      line(link, dir > 0 ? 0 : link.len, dir > 0 ? link.len : 0, now);
+    });
+    const turn = turnNow(ride, outs), nx = outs[turn], nr = net.roads[nx.road];
     line(nr, nx.dir > 0 ? 0 : nr.len, nx.dir > 0 ? nr.len : 0, next);
-    return { now, next, turn: turnNow(ride, outs) };
+    return { now, next, turn };
   }
 
   // 走っている途中でコースを替える（2026-11-07 ユーザー「コース選択は右上のマップをタップしたらいつでも切り替えられるようにして」）：
   // 新しいコースの始めの場所と道順（plan）へ移す。時計・走った距離・時間・終わりの印・レースの決まり（force・goal）・トンネルの印は、そのまま
   function relocate(ride, start, plan = null) {
     const fresh = createRide({ net: ride.net, start, plan });
-    for (const k of ['road', 'dir', 's', 'visits', 'lastTurn', 'flip', 'approached', 'sinceTurn', 'sinceReverse', 'plan']) ride[k] = fresh[k];
+    for (const k of ['road', 'dir', 's', 'visits', 'lastTurn', 'selected', 'approached', 'sinceTurn', 'sinceReverse', 'plan']) ride[k] = fresh[k];
     ride.pendingRoad = null; ride.zone = null; ride.zoneLeft = null;   // 地名の出し方は、新しい場所から
     return ride;
   }

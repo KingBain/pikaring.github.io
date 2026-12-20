@@ -40,3 +40,11 @@ Run `node --test tests/ride-compat.test.cjs` for migration coverage. The synthet
 The original untagged saves can reuse numeric positions only on the audited legacy network (fl1u3d). Version 2 stores the world, revision and stable road keys. A mismatched route starts at the active default course. Historical coordinates and workout data remain available, while incompatible road references are excluded from badges and ghost playback. The local backup format continues to exclude interrupted rides.
 
 Loading does not rewrite a snapshot. On the first successful autosave after resuming, the writer commits new chunks before retiring the previous set. A failed commit leaves the original readable. The existing 30-second minimum and 24-hour recovery window still apply.
+
+## Montréal turn choices
+
+Run `node --test tests/urban-turns.test.mjs` to exercise all approaches to three- and four-way junctions, reversed storage order, very short blocks, overpasses, dead ends, and both directions of the two pilot courses. These tests decode the actual preview terrain. They check traversal only. Grade calibration belongs to #29.
+
+The ride model uses the edge ID as the course key when present. A common endpoint ID creates a junction. Geometry crossings alone do not. Single onward links are automatic. A dead end returns the rider along the incoming edge. The camera preview and minimap should follow the same selection as the rider.
+
+For UI review use a synthetic four-way fixture with the game styles and `RQ.ui.turnArrows`. Check portrait and landscape, select each button and cycle with Space. Verify the highlighted road, distance and direction at the junction. Use two short consecutive blocks to check that the second prompt appears immediately. The standalone terrain viewer shows the route overlay only. The current game's two-arrow junctions retain their localized labels.

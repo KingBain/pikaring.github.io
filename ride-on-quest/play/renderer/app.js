@@ -453,7 +453,7 @@
   $('#b-pause').onclick = () => setPaused(true);
   screen.addEventListener('click', e => {
     const side = e.target.closest && e.target.closest('.turn-side');
-    if (side && (run || rideS) && !paused && !side.classList.contains('lit')) toggleTurn();
+    if (side && (run || rideS) && !paused && !side.classList.contains('lit')) toggleTurn(side.dataset.turn);
   });
   // 一時停止の「終わる」：まとめへ。途中で例外が出ても、3D を止めてタイトルへ（走り続けない。2026-10-24 ユーザー指摘）
   $('#b-quit').onclick = () => {
@@ -468,7 +468,7 @@
     }
   };
   // 分かれ道の矢印：スペースで曲がる向きが入れ替わる。つながずに試すモードはキーを使わない（指定したパワーとケイデンスのまま走る。2026-10-21 ユーザー判断）
-  const toggleTurn = () => { const t = (world && world.toggleTurn) || (view && view.toggleTurn); if (t) { t(); RQ.sfx.play('turn'); } };
+  const toggleTurn = key => { const t = (world && world.toggleTurn) || (view && view.toggleTurn); if (t) { t(key); RQ.sfx.play('turn'); } };
   addEventListener('keydown', e => {
     if (e.code === 'Space' && (run || rideS) && !paused) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); toggleTurn(); return; }
     if (e.key === 'Escape' && switchBox) { const b = switchBox.querySelector('.course-foot button'); if (b) b.click(); return; }   // コース替えの窓：Esc は「戻る」

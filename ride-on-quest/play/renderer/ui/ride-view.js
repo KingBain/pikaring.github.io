@@ -191,7 +191,7 @@
       // 1秒ごとの記録に足すもの（位置・標高・速さ、ラップの区切り）
       hudInfo() { const i = RD.info(ride); return { ele: i.ele, grade: i.grade, v }; },
       halt() { v = 0; },   // 自動の一時停止：止まったら速さ 0   // 走行データの表示
-      toggleTurn: () => { if (!race) RD.toggle(ride); },
+      toggleTurn: key => { if (!race) RD.toggle(ride, key); },
       // 今来た道を引き返す（レースは不可）。world.js と同じ
       canReverse: () => RD.canReverse(ride), reverseWait: () => RD.reverseWait(ride),
       reverse: () => { if (!RD.reverse(ride)) return false; v = RD.speedAfterReverse(v); if (side) side.clear(); if (v3 && v3.uturn) v3.uturn(); return true; },

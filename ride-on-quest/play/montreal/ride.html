@@ -18,6 +18,7 @@
 </head>
 <body>
 <canvas aria-label="Montréal ride, north up"></canvas>
+<canvas id="street-canvas" hidden aria-label="Old Montréal street at rider height"></canvas>
 <div id="places"></div>
 <div id="rider" hidden><svg viewBox="0 0 32 32"><path fill="white" d="M16 4 27 27 16 22 5 27Z"/></svg></div>
 <header><a href="./">← Map</a><span id="status" role="status">Loading waterfront…</span></header>
@@ -38,6 +39,7 @@
 <div id="checkpoint" role="status"></div>
 <footer>
 <div><div id="stats"></div><strong id="slope"></strong></div>
+<button id="camera-toggle" hidden>Map view</button>
 <button id="pause">Pause</button>
 <progress aria-label="Ride progress"></progress>
 </footer>

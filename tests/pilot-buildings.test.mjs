@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {decode} from '../ride-on-quest/play/renderer/montreal-grid.mjs';
+import {populate,groundAt,roadSegments,polygonDistance,pointDistance,inside,chunkGeometry} from '../ride-on-quest/play/montreal/streets.mjs';
+import {readFootprint} from '../ride-on-quest/play/montreal/footprint-mesh.mjs';
+const require=createRequire(import.meta.url),T=require('../ride-on-quest/play/renderer/vendor/three.min.js');
+const read=p=>fs.readFileSync('ride-on-quest/play/montreal/'+p);
+const graph=JSON.parse(read('roads.json')),grid=decode(Uint8Array.from(read('terrain.bin')).buffer);
+const fixed=JSON.parse(read('buildings/footprint.json'));
+const wet=(x,z)=>grid.water[Math.round(z/25)*241+Math.round(x/25)]===1;
+const plan=populate(graph,grid,wet,[fixed]);
+
+test('repeat population and road array reorder preserve stable placements and street styles',()=>{
+  assert.deepEqual(plan,populate(graph,grid,wet,[fixed]));
+  assert.deepEqual(plan,populate({...graph,roads:{...graph.roads,edges:[...graph.roads.edges].reverse()}},grid,wet,[fixed]));
+  assert.ok(plan.buildings.length>250);
+  const narrow=plan.buildings.filter(b=>b.street==='Rue Saint-Paul Est');
+  const broad=plan.buildings.filter(b=>b.street==='Rue McGill');
+  assert.ok(narrow.length>25&&broad.length>10);
+  assert.ok(narrow.every(b=>b.plan.wall==='limestone'&&b.plan.shop&&b.plan.floors===2));
+  assert.ok(broad.some(b=>b.plan.wall==='brick'));
+  assert.ok(plan.rejects.water>0&&plan.rejects.space>0&&plan.rejects.slope>0);
+});
+
+test('full-loop placement reserves roads, turn cues, landmarks and water',()=>{
+  const segments=roadSegments(graph);
+  for(const b of plan.buildings) {
+    assert.equal(b.plan.stairs,false);
+    for(const s of segments) assert.ok(polygonDistance(b.bounds,s.a,s.b)>=6-1e-6,`${b.id} road clearance`);
+    for(const r of plan.reserves) {
+      assert.ok(!inside([r.x,r.z],b.bounds));
+      assert.ok(Math.min(...b.bounds.map((p,i)=>pointDistance([r.x,r.z],p,b.bounds[(i+1)%4])))>=r.radius);
+    }
+    assert.ok(b.groundMax-b.groundMin<=1.5);
+    assert.ok(!wet(b.x,b.z));
+  }
+  assert.equal(plan.reserves.filter(r=>r.kind==='landmark').length,3);
+  assert.ok(plan.reserves.filter(r=>r.kind==='turn').length>=8);
+});
+
+test('foundations meet exact terrain triangles across building and tile boundaries',()=>{
+  const synthetic={heights:new Float32Array(241*241)};synthetic.heights[242]=100;
+  assert.equal(groundAt(synthetic,12.5,12.5),0,'match triangle diagonal, not bilinear interpolation');
+  assert.equal(groundAt(synthetic,18.75,18.75),50);
+  assert.equal(groundAt(grid,6000,6000),grid.heights.at(-1));
+  assert.throws(()=>groundAt(grid,-1,0),/Outside/);
+  for(const b of plan.buildings) {
+    const g=chunkGeometry(T,[b],grid,true),p=g.attributes.position;
+    let grounded=0;
+    for(let i=0;i<p.count;i++) {
+      assert.ok([p.getX(i),p.getY(i),p.getZ(i)].every(Number.isFinite));
+      if(p.getY(i)<b.base+.001) {
+        assert.ok(Math.abs(p.getY(i)-groundAt(grid,p.getX(i),p.getZ(i))+.15)<.002);
+        grounded++;
+      }
+    }
+    assert.ok(grounded>=4);g.dispose();
+  }
+});
+
+test('selected #33 mesh is reproducible, attributed, grounded and clear of roads/reserves',async()=>{
+  const bytes=read('buildings/footprint.glb');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),fixed.sha256);
+  assert.equal(bytes.length,fixed.bytes);assert.equal(fixed.sourceId,8575986);
+  const mesh=readFootprint(T,Uint8Array.from(bytes).buffer);
+  assert.equal(mesh.geometry.index.count/3,fixed.triangles);
+  const poly=fixed.rings[0].slice(0,-1);
+  for(const s of roadSegments(graph))assert.ok(polygonDistance(poly,s.a,s.b)>=6);
+  for(const r of plan.reserves)assert.ok(!inside([r.x,r.z],poly)&&Math.min(...poly.map((p,i)=>pointDistance([r.x,r.z],p,poly[(i+1)%poly.length])))>=r.radius);
+  const p=mesh.geometry.attributes.position,[x,,z]=mesh.translation,roof=fixed.buildings[0].roofMetres;
+  for(let i=0;i<p.count;i++)assert.ok(Math.abs(p.getY(i)-roof)<1e-4||Math.abs(p.getY(i)-groundAt(grid,p.getX(i)+x,p.getZ(i)+z)+.25)<1e-4);
+  const bad=Uint8Array.from(bytes);bad[0]^=1;assert.throws(()=>readFootprint(T,bad.buffer),/Invalid/);
+  const {generate}=require('../tools/package-street-footprint.cjs');
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'pilot-building-'));
+  try {await generate(out);assert.deepEqual(fs.readFileSync(path.join(out,'footprint.glb')),bytes);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'footprint.json'))),fixed);}
+  finally{fs.rmSync(out,{recursive:true,force:true});}
+});
+
+test('a newly intersecting road removes affected buildings rather than blocking the rider',()=>{
+  const b=plan.buildings[0],crossing={id:'audit-crossing',name:'Synthetic road',
+    pts:[[b.z/25,(b.x-20)/25],[b.z/25,(b.x+20)/25]]};
+  const revised=populate({...graph,roads:{...graph.roads,edges:[...graph.roads.edges,crossing]}},grid,wet,[fixed]);
+  assert.ok(revised.rejects.road>0);
+  assert.ok(!revised.buildings.some(candidate=>candidate.id===b.id));
+});

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {decode} from '../ride-on-quest/play/renderer/montreal-grid.mjs';
-import {populate,groundAt,roadSegments,polygonDistance,pointDistance,inside,chunkGeometry} from '../ride-on-quest/play/montreal/streets.mjs';
+import {overlap,populate,groundAt,roadSegments,polygonDistance,pointDistance,inside,chunkGeometry} from '../ride-on-quest/play/montreal/streets.mjs';
 import {readFootprint} from '../ride-on-quest/play/montreal/footprint-mesh.mjs';
 const require=createRequire(import.meta.url),T=require('../ride-on-quest/play/renderer/vendor/three.min.js');
 const read=p=>fs.readFileSync('ride-on-quest/play/montreal/'+p);
@@ -87,4 +87,36 @@ test('a newly intersecting road removes affected buildings rather than blocking 
   const revised=populate({...graph,roads:{...graph.roads,edges:[...graph.roads.edges,crossing]}},grid,wet,[fixed]);
   assert.ok(revised.rejects.road>0);
   assert.ok(!revised.buildings.some(candidate=>candidate.id===b.id));
+});
+
+test('city-side rows frame the quay opening without occupying the promenade',async()=>{
+  const {registry}=await import('../ride-on-quest/play/montreal/landmarks.mjs');
+  // The coarse test mask misclassifies the mill. Use it for the houses only.
+  const landmarks=registry(graph,grid,()=>false,[fixed]);
+  const {buildings}=populate(graph,grid,wet,[fixed],landmarks);
+  const beacon=landmarks.find(l=>l.id==='quay-beacon');
+  const infill=buildings.filter(b=>b.row!==undefined);
+  assert.equal(new Set(buildings.map(b=>b.id)).size,buildings.length);
+  for(const row of [0,1,2])assert.ok(infill.some(b=>b.row===row));
+  for(const b of infill) {
+    if(b.street.startsWith('Route verte'))assert.ok(b.tz>=.65);
+    for(const l of landmarks)assert.ok(!overlap(b.bounds,l.bounds));
+    for(const a of buildings)if(a!==b && Math.hypot(a.x-b.x,a.z-b.z)<35)
+      assert.ok(!overlap(a.bounds,b.bounds));
+  }
+  assert.ok(infill.some(b=>b.row===2 && b.x<beacon.x && Math.abs(b.z-beacon.z)<25));
+});
+
+test('the distant skyline stays outside the local street cache in one mesh',async()=>{
+  const {downtown}=await import('../ride-on-quest/play/montreal/street-scene.mjs');
+  const mesh=downtown(T),g=mesh.geometry;
+  assert.ok(mesh.isMesh && !mesh.material.fog);
+  assert.ok(g.index.count/3<=450);
+  assert.equal(g.groups.length,0);
+  const p=g.attributes.position,roads=roadSegments(graph);
+  for(let i=0;i<p.count;i++) {
+    const v=[p.getX(i),p.getZ(i)];
+    assert.ok(roads.every(s=>pointDistance(v,s.a,s.b)>280));
+  }
+  g.dispose();mesh.material.dispose();
 });

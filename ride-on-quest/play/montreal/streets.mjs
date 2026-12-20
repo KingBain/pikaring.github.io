@@ -79,8 +79,32 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
     plots.push([[-80,-4],[80,-4],[80,26],[-80,26]].map(([x,z])=>
       [l.x+c*x+s*z,l.z-s*x+c*z]));
   }
+  // Reject distant roads before the more expensive polygon checks.
+  function place(b) {
+    const poly=footprint(b);
+    if(poly.some(([x,z])=>x<0||z<0||x>6000||z>6000))return;
+    if(reserves.some(r=>inside([r.x,r.z],poly)||Math.min(...poly.map((v,i)=>pointDistance([r.x,r.z],v,poly[(i+1)%4])))<r.radius)) {rejects.space++;return;}
+    const centre=[b.x,b.z];
+    const radius=Math.max(...poly.map(([x,z])=>Math.hypot(x-b.x,z-b.z)));
+    if(segments.some(({a,b})=>pointDistance(centre,a,b)<radius+policy.roadClearance &&
+       polygonDistance(poly,a,b)<policy.roadClearance)) {rejects.road++;return;}
+    if(plots.some(bounds=>overlap(bounds,poly)) || fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;return;}
+    const samples=[];let water=false;
+    for(let u=-b.plan.width/2-.3;u<=b.plan.width/2+.3+2;u+=2)for(let v=-1.5;v<=b.plan.depth+.3+2;v+=2) {
+      const uu=Math.min(u,b.plan.width/2+.3),vv=Math.min(v,b.plan.depth+.3),x=b.x+b.tx*uu-b.tz*vv,z=b.z+b.tz*uu+b.tx*vv;
+      if(wet(x,z))water=true;
+      samples.push(groundAt(grid,x,z));
+    }
+    if(water){rejects.water++;return;}
+    const min=Math.min(...samples),max=Math.max(...samples);
+    if(max-min>policy.maxSlope){rejects.slope++;return;}
+    b.base=max+.05;b.groundMin=min;b.groundMax=max;b.bounds=poly;
+    b.tile=Math.floor(b.x/policy.tile)+'-'+Math.floor(b.z/policy.tile);
+    accepted.push(b);
+  }
   const used=new Set(graph.courses.find(c=>c.id==='old-port').roads);
-  for(const edge of [...graph.roads.edges].filter(e=>used.has(e.id)).sort((a,b)=>a.id.localeCompare(b.id))) {
+  const streets=graph.roads.edges.filter(e=>used.has(e.id)).sort((a,b)=>a.id.localeCompare(b.id));
+  for(const edge of streets) {
     const pts=(edge.a<edge.b?edge.pts:[...edge.pts].reverse()).map(([r,c])=>[c*25,r*25]);
     for(let s=1;s<pts.length;s++) {
       const a=pts[s-1],q=pts[s],len=Math.hypot(q[0]-a[0],q[1]-a[1]),tx=(q[0]-a[0])/len,tz=(q[1]-a[1])/len;
@@ -97,25 +121,40 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
             plan:{...authored,width:p.width,id:seed+':'+sign,x:-p.width/2,stairs:false,roofMaterial:sideRandom()>.5?'copper':'slate',
               floors:tight?2:authored.floors,wall:tight || /Notre-Dame/.test(edge.name)?'limestone':rng()>.55?'brick':'limestone',
               shop:tight||authored.shop}};
-          const poly=footprint(b);
-          if(poly.some(([x,z])=>x<0||z<0||x>6000||z>6000))continue;
-          if(reserves.some(r=>inside([r.x,r.z],poly)||Math.min(...poly.map((v,i)=>pointDistance([r.x,r.z],v,poly[(i+1)%4])))<r.radius)) {rejects.space++;continue;}
-          if(segments.some(({a,b})=>polygonDistance(poly,a,b)<policy.roadClearance)) {rejects.road++;continue;}
-          if(plots.some(bounds=>overlap(bounds,poly)) || fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;continue;}
-          const samples=[];let water=false;
-          for(let u=-p.width/2-.3;u<=p.width/2+.3+2;u+=2)for(let v=-1.5;v<=b.plan.depth+.3+2;v+=2) {
-            const uu=Math.min(u,p.width/2+.3),vv=Math.min(v,b.plan.depth+.3),x=b.x+b.tx*uu-b.tz*vv,z=b.z+b.tz*uu+b.tx*vv;
-            if(wet(x,z))water=true;
-            samples.push(groundAt(grid,x,z));
-          }
-          if(water){rejects.water++;continue;}
-          const min=Math.min(...samples),max=Math.max(...samples);
-          if(max-min>policy.maxSlope){rejects.slope++;continue;}
-          b.base=max+.05;b.groundMin=min;b.groundMax=max;b.bounds=poly;
-          b.tile=Math.floor(b.x/policy.tile)+'-'+Math.floor(b.z/policy.tile);
-          accepted.push(b);
+          place(b);
         }
         at+=p.width/2+gap;
+      }
+    }
+  }
+  // Keep the original façades first. Try narrower plots across short segment
+  // seams, then step back inland on the Old Port stretch of Route verte.
+  // The last row is deep enough to read behind the 50 m beacon clearing.
+  for(const [row,setback] of [9,32,62].entries()) for(const edge of streets) {
+    const quay=edge.name.startsWith('Route verte');
+    if((row && !quay) || /canal/i.test(edge.name))continue;
+    for(let i=1;i<edge.pts.length;i++) {
+      const [r,c]=edge.pts[i-1],[rr,cc]=edge.pts[i];
+      const len=Math.hypot(rr-r,cc-c)*25;
+      if(len<1)continue;
+      for(const sign of [-1,1]) {
+        const tx=sign*(cc-c)*25/len,tz=sign*(rr-r)*25/len;
+        if(quay && tz<.65)continue; // only west-facing offsets, never the river side
+        const pitch=row?13:7;
+        const count=Math.max(1,Math.floor(len/pitch));
+        for(let slot=0;slot<count;slot++) {
+          const at=(slot+.5)*len/count;
+          const x=c*25+sign*tx*at-tz*setback,z=r*25+sign*tz*at+tx*setback;
+          if(quay && (z<2800 || z>4100))continue;
+          const id='infill:'+edge.id+':'+i+':'+sign+':'+row+':'+slot;
+          const rng=random(id),width=row?9+Math.floor(3*rng()):6;
+          const tight=/Saint-Paul/.test(edge.name);
+          const plan={...planBlock(id,1)[0],id,width,x:-width/2,stairs:false,
+            floors:tight?2:2+row+Math.floor(rng()*2),shop:!row,
+            roofMaterial:rng()<.4?'copper':'slate',
+            wall:tight || /Notre-Dame/.test(edge.name) || rng()<.6?'limestone':'brick'};
+          place({id,road:edge.id,street:edge.name,x,z,tx,tz,plan,row});
+        }
       }
     }
   }
@@ -123,8 +162,9 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
 }
 export function chunkGeometry(T,buildings,grid,low=false) {
   const ps=[],ns=[],uvs=[],indices=[];
+  // Infill keeps the simpler mesh even in close chunks to bound geometry costs.
   for(const b of buildings) {
-    const g=buildBlock(T,[b.plan],low),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,offset=ps.length/3;
+    const g=buildBlock(T,[b.plan],low || b.row!==undefined),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,offset=ps.length/3;
     for(let i=0;i<p.count;i++) {
       const x=b.x+b.tx*p.getX(i)-b.tz*p.getZ(i),z=b.z+b.tz*p.getX(i)+b.tx*p.getZ(i);
       const y=p.getY(i)<.001 ? groundAt(grid,x,z)-.15 : b.base+p.getY(i);

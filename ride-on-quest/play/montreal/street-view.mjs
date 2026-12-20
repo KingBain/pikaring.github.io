@@ -9,7 +9,7 @@ export async function createStreetView(T,canvas,data,courseId='old-port') {
   const scene=new T.Scene();scene.background=new T.Color('#b8ccc6');scene.fog=new T.Fog('#b8ccc6',140,250);
   const ambient=new T.HemisphereLight('#fff7df','#617c70',.9);scene.add(ambient);
   const sun=new T.DirectionalLight('#fff1d1',.8);sun.position.set(-30,60,-35);scene.add(sun);
-  const camera=new T.PerspectiveCamera(68,1,.1,260);
+  const camera=new T.PerspectiveCamera(68,1,.1,4000);
   const street=mountStreet(T,scene,assets,courseId);
   let previousNight=false;
   function draw({x,z,dx,dz,night=false}) {

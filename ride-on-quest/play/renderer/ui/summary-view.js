@@ -38,10 +38,8 @@
         <div class="saved hint" hidden></div>
         <div class="fit-row" hidden><span class="fit-msg"></span></div>
         <div class="photo-row hint" hidden></div>
-        <div class="affil" hidden></div>
       </div>`;
     const q = s => screen.querySelector(s);
-    if (root.RQ.monetize) root.RQ.monetize.fillAmazon(q('.affil'));   // ブラウザ版の本番だけ（webonly/monetize.js。アプリ版には入らない）
 
     // ゾーン：横棒（値は棒の先に。色は段階、文字は文字の色）
     const maxZ = Math.max(1, ...r.zones.map(z => z.sec));

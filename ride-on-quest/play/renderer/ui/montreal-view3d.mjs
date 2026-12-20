@@ -49,7 +49,7 @@ export async function createTerrain(T, canvas) {
   shore.minFilter = T.LinearFilter;
   shore.generateMipmaps = false;
   const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
-  const overlay = routeOverlay(T, graph);
+  const overlay = routeOverlay(T, graph, shore.image);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 30000);
   const scene = new T.Scene();
   const relief = 2.5;

@@ -1,6 +1,9 @@
+import {prepareScenery, paintScenery} from './montreal-scenery.mjs';
+
 // Draw in the same east/south frame as the mesh. Sampling in the shader keeps
 // the lines on the terrain through detail transitions and relief exaggeration.
-export function routeOverlay(T, graph) {
+export function routeOverlay(T, graph, shore) {
+  const items = prepareScenery(graph, shore);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
   const ctx = canvas.getContext('2d');
@@ -28,6 +31,7 @@ export function routeOverlay(T, graph) {
     if (last === key) return;
     last = key;
     ctx.clearRect(0, 0, 240, 240);
+    paintScenery(ctx, items);
     const width = Math.max(.48, scale * .16);
     for (const outline of [true, false]) {
       paths.forEach(({path, color}, i) => {

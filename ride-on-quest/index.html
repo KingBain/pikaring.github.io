@@ -63,6 +63,12 @@ header.hero h1 { font-size: 22px; font-weight: normal; margin: 0 0 6px; }
 .quote { margin: 18px auto 0; max-width: 680px; text-align: left; }
 .quote .who { color: var(--gold); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 22px; }
+#play { flex-direction: column; align-items: center; }
+#pin { width: 12rem; max-width: 100%; padding: 10px; font: inherit; font-size: 22px; text-align: center; letter-spacing: .4em; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 8px; }
+#pin:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+#error { color: #ffa6a6; }
+#error:empty { display: none; }
+#play button { font-family: inherit; cursor: pointer; max-width: 100%; }
 .btn { display: inline-block; text-decoration: none; color: var(--text); background: var(--panel); border: 3px solid var(--line); border-radius: 8px; padding: 10px 20px; font-size: 18px; }
 .btn.primary { color: var(--bg); background: var(--accent); border-color: var(--accent); }
 .btn small { display: block; font-size: 13px; opacity: .85; }
@@ -121,12 +127,20 @@ footer p { margin: 4px 0; }
       <p lang="ja" class="m0">＊「鬼王を倒す冒険者を求めます。そなたの脚を、貸してくれませんか。」</p>
       <p lang="en" class="m0">* "I seek an adventurer to defeat the Ogre King. Will you lend me your legs?"</p>
     </div>
-    <div class="cta" id="play">
-      <a class="btn primary" href="play/">
+    <form class="cta" id="play">
+      <label for="pin">
+        <span lang="ja">4桁の暗証番号を入力してください</span>
+        <span lang="en">Enter your 4-digit PIN</span>
+      </label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off"
+             maxlength="4" pattern="[0-9]{4}" required aria-describedby="error">
+      <div id="error" role="alert"></div>
+      <button class="btn primary" type="submit">
         <span lang="ja">ブラウザで遊ぶ<span class="nw">（無料・登録なし）</span><small>Chrome・Edge／iPhone・iPad は Bluefy</small></span>
         <span lang="en">Play in your browser <span class="nw">(free, no sign-up)</span><small>Chrome or Edge / Bluefy on iPhone and iPad</small></span>
-      </a>
-    </div>
+      </button>
+    </form>
+    <script src="play/renderer/pin.js"></script>
   </header>
 
   <section>

@@ -4,7 +4,7 @@ Original game by pikaring. The original terms of use and third-party credits are
 
 ## Montréal geographic sources
 
-These are candidate sources reviewed on 19 December 2026 for the Old Montréal pilot. The current game still uses the original map. No Montréal data or textures are distributed in this revision.
+These are candidate sources reviewed on 19 December 2026 for the Old Montréal pilot. The current game still uses the original map. The two shoreline previews are for review outside the published site.
 
 The [source manifest](data/montreal-sources.json) records the sample queries, editions, coverage limits and fallback options. The catalogues list [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), which permits adaptation and redistribution, including commercial use, with attribution.
 
@@ -20,8 +20,10 @@ The [source manifest](data/montreal-sources.json) records the sample queries, ed
 - [Lidar - Modèles numériques (terrain, canopée, pente, courbe de niveau)](https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar) — Bare-earth elevation
 - [Adresses Québec](https://www.donneesquebec.ca/recherche/dataset/adresses-quebec) — Temporary street and cycling geometry fallback
 - [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) — Successor to AQréseau+
-- [Géobase du réseau hydrographique du Québec (GRHQ)](https://www.donneesquebec.ca/recherche/dataset/grhq) — Water polygon fallback
+- [Géobase du réseau hydrographique du Québec (GRHQ)](https://www.donneesquebec.ca/recherche/dataset/grhq) — Shoreline and water masks
 - [Référentiel québécois sur les bâtiments](https://www.donneesquebec.ca/recherche/dataset/referentiel_bati) — Building footprint fallback
+
+The [Montréal](docs/montreal-water.png) and [Old Port](docs/old-port-water.png) previews adapt GRHQ regional archive 00, unit 00AB, layer RH_S, retrieved 19 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We reprojected and clipped the surface polygons, rasterized them at 5 m and 1 m respectively, then reduced and coloured the masks for display.
 
 The sampled provincial building footprints also credit Ville de Montréal as producer. Preserve the producer information for the features actually used. The 2009 building textures remain unverified.
 

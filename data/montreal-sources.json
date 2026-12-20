@@ -186,7 +186,7 @@
     },
     {
       "id": "grhq",
-      "use": "Water polygon fallback",
+      "use": "Montréal shoreline and water masks",
       "title": "Géobase du réseau hydrographique du Québec (GRHQ)",
       "publisher": "Ministère des Ressources naturelles et des Forêts",
       "catalogue": "https://www.donneesquebec.ca/recherche/dataset/grhq",
@@ -195,12 +195,21 @@
       "resources": [
         "https://diffusion.mern.gouv.qc.ca/Diffusion/RGQ/Documentation/GRHQ/Index_GRHQ.csv"
       ],
-      "status": "sampled",
-      "evidence": "Layer 23 reported six intersections including Canal de Lachine and Fleuve Saint-Laurent. Inspected a simplified canal polygon.",
-      "beforeImport": "Use the index to obtain full-resolution source polygons. Verify holes, connectivity and shoreline precision before rasterizing.",
+      "status": "verified",
+      "evidence": "Full RH_S surface polygons from unit 00AB in regional archive 00, retrieved 2026-12-19.",
       "sampleUrls": [
         "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/GRHQ_WMS/MapServer/23/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=false&f=json",
         "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/GRHQ_WMS/MapServer/23/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&f=json&outSR=4326&maxAllowableOffset=0.0001&resultRecordCount=1"
+      ],
+      "archiveUrl": "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Carte_Topo/Local/GRHQ/FGDB/00/00.zip",
+      "archiveSha256": "5fdfbdfd476ca435615e5db6867737a8f691e63ef9e7109b758a4b464e5b0a95",
+      "database": "GRHQ_00AB.gdb",
+      "layer": "RH_S",
+      "overviewWestSouthEastNorth": [
+        -74.03,
+        45.33,
+        -73.38,
+        45.76
       ]
     },
     {

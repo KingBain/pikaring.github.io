@@ -48,3 +48,13 @@ Run `node --test tests/urban-turns.test.mjs` to exercise all approaches to three
 The ride model uses the edge ID as the course key when present. A common endpoint ID creates a junction. Geometry crossings alone do not. Single onward links are automatic. A dead end returns the rider along the incoming edge. The camera preview and minimap should follow the same selection as the rider.
 
 For UI review use a synthetic four-way fixture with the game styles and `RQ.ui.turnArrows`. Check portrait and landscape, select each button and cycle with Space. Verify the highlighted road, distance and direction at the junction. Use two short consecutive blocks to check that the second prompt appears immediately. The standalone terrain viewer shows the route overlay only. The current game's two-arrow junctions retain their localized labels.
+
+## Old Montréal pilot
+
+Open [the pilot PIN](https://kingbain.github.io/ride-on-quest/#montreal) or append `#montreal` to the local site root. Enter the PIN and select **Ride Old Montréal**. The map follows the rider with north at the top. The circuit steers automatically.
+
+1. Choose clockwise and start the 150 W demo. Verify that the next turn counts down and grade and distance update. Pause, reload and resume. The pilot uses one local checkpoint separate from existing game saves.
+2. Complete the circuit and verify that the finish screen shows time, distance and ascent. Reload to confirm the checkpoint cleared. Repeat counterclockwise. Check Old Port, Place d’Armes and Bonsecours Market in reverse order.
+3. On a Bluetooth-capable browser, connect a bike before starting. Check power, loss of signal, pause and resume. The pilot assumes an 85 kg combined mass. Compatible trainers receive grade requests. A bike with manual resistance supplies power only.
+
+Run `node --test tests/old-port.test.mjs` to exercise the full loop in both directions with simulated power, including restoration on every road. This does not test hardware.

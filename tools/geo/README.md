@@ -41,3 +41,26 @@ gdallocationinfo -wgs84 -valonly "$output/31H12SE.tif" -73.553 45.507
 ```
 
 Expected heights are approximately 13.66 m and 17.063 m. See the manifest for attribution and the original sources. No data is published by this command.
+
+## Shoreline and water masks
+
+Use the same environment and external work directory. The first run downloads Québec's GRHQ regional archive 00 (about 33 MB) and verifies the SHA-256 in the [manifest](../../data/montreal-sources.json).
+
+```sh
+python tools/geo/water.py --work "$work"
+water=$(python tools/geo/water.py --work "$work" --offline)
+gdallocationinfo -wgs84 -valonly "$water/old-port.tif" -73.5521258 45.497475
+```
+
+The canal sample should read 1. Each GeoTIFF stores complementary masks in one bit per cell. Water is 1 and land is 0. Both use EPSG:2950 with north at the top.
+
+| Review image | Raster | Spacing | Coverage |
+| --- | --- | --- | --- |
+| [Montréal](../../docs/montreal-water.png) | `montreal.tif` | 5 m | Island, surrounding channels and Lachine Canal |
+| [Old Port](../../docs/old-port-water.png) | `old-port.tif` | 1 m | Same grid as the terrain pilot |
+
+Use the GeoTIFFs for sampling. The PNGs show water in blue and land in cream, with partial coverage shaded to keep thin channels visible. See [credits](../../CREDITS.md) for attribution.
+
+The importer reads surface polygons from unit 00AB, repairs invalid geometry, preserves island holes and checks clipped polygons before rasterization. GDAL may warn about organizing a polygon with over 100 parts. Keep full ring processing enabled. Every cell touched by water is marked, so narrow channels survive but banks can shift by up to one cell along each axis. Spacing describes the grid, not survey accuracy. Tributaries outside this unit and streams mapped only as lines may be absent. Do not use the overview for detailed land classification beyond Montréal.
+
+`water.json` records the source, versions, grid dimensions, hashes, repair counts and checked points in name, longitude, latitude, class order. The build also checks that five land samples occupy distinct edge-connected regions. To refresh the review images after inspecting a new build, copy `montreal.png` and `old-port.png` to the linked paths. Keep the archive and full rasters outside the repository.

@@ -75,8 +75,9 @@ def crs(code):
 class Grid:
     """NW origin at the first sample centre. East = +column, south = +row."""
 
-    def __init__(self, bounds):
-        cell = 1  # Native terrain spacing in metres.
+    def __init__(self, bounds, cell=1):
+        if not math.isfinite(cell) or cell <= 0:
+            raise ValueError("Cell size must be positive")
         self.forward = osr.CoordinateTransformation(crs(4326), crs(2950))
         self.inverse = osr.CoordinateTransformation(crs(2950), crs(4326))
         west, south, east, north = self.forward.TransformBounds(*bounds, 21)
@@ -198,15 +199,20 @@ def build(work, terrain=False, offline=False):
                 sheet["checkedSamples"] = check_samples(output, grid, tile["samplesLonLatMetres"])
                 sheet.update(sourceSha256=tile["sha256"], file=output.name,
                              sha256=digest(output), noData=-9999)
-        metadata = stage / "import.json"
-        metadata.write_text(json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n")
-        target = work / digest(metadata)
-        if target.exists():
-            for file in stage.iterdir():
-                if digest(file) != digest(target / file.name):
-                    raise ValueError(f"Corrupt existing output: {target / file.name}")
-        else:
-            stage.rename(target)
+        return publish(stage, work, report, "import.json")
+
+
+def publish(stage, work, report, filename):
+    """Reuse identical builds and reject modified artifacts."""
+    metadata = stage / filename
+    metadata.write_text(json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n")
+    target = work / digest(metadata)
+    if target.exists():
+        for file in stage.iterdir():
+            if digest(file) != digest(target / file.name):
+                raise ValueError(f"Corrupt existing output: {target / file.name}")
+    else:
+        stage.rename(target)
     return target
 
 

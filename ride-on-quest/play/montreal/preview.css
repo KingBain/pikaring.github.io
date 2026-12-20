@@ -57,3 +57,12 @@ header {background:#fffffad9;padding:10px 14px;border-radius:14px}
   aside {top:auto;bottom:112px;transform:none;flex-direction:row}
   header {max-width:calc(100vw - 94px)}
 }
+header section {display:flex;gap:5px;margin-top:6px;pointer-events:auto}
+header button {font-size:12px;padding:0 9px;min-height:38px}
+#old-port[aria-pressed=true] {background:#ba3218}
+#mount-royal[aria-pressed=true] {background:#542bba}
+header button[aria-pressed=false] {text-decoration:line-through}
+@media(max-width:620px),(max-height:550px) {
+  header button {font-size:11px;min-height:32px;padding:0 6px}
+  header section {flex-wrap:wrap}
+}

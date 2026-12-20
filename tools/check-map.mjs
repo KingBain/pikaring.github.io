@@ -14,7 +14,7 @@ export function checkCredits(manifest, notices) {
   if (license !== 'https://creativecommons.org/licenses/by/4.0/' ||
       !section.includes(license) || !/\d{1,2} [A-Za-z]+ \d{4}/.test(section))
     throw new Error('Missing Montréal attribution date or licence');
-  for (const id of ['terrain', 'grhq']) {
+  for (const id of ['terrain', 'grhq', 'aq']) {
     const source = manifest.sources.find(s => s.id === id);
     if (!source || source.license !== 'CC-BY-4.0' || !source.title?.trim() ||
         !source.publisher?.trim() || !source.catalogue?.startsWith('https://') ||
@@ -27,7 +27,7 @@ export function checkCredits(manifest, notices) {
 }
 
 export function checkAssets(read, expected) {
-  for (const name of ['terrain.bin', 'shore.png']) {
+  for (const name of ['terrain.bin', 'shore.png', 'roads.json']) {
     const bytes = read(name);
     if (sha(bytes) !== expected[name]) throw new Error('SHA-256 mismatch for ' + name);
     if (name === 'terrain.bin') decode(Uint8Array.from(bytes).buffer);

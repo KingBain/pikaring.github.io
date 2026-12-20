@@ -5,7 +5,7 @@
   const presets = document.querySelectorAll('nav button');
   const views = [
     [3000, 3000, -.42, .82, 1],
-    [5050, 3460, -.55, .94, 3.7],
+    [4500, 3830, -.22, .91, 2.65],
     [1800, 3050, .62, .55, 2.9]
   ];
   const state = {};
@@ -51,6 +51,19 @@
   try {
     view = await RQ.view3d.createMontreal(canvas);
     [state.x, state.z, state.yaw, state.pitch, state.zoom] = views[0];
+    state.visible = view.courses.map(() => true);
+    view.courses.forEach(({id, metres}, i) => {
+      const button = document.createElement('button');
+      button.id = id;
+      button.textContent = (id === 'old-port' ? 'Loop ' : 'Climb ') + (metres / 1000).toFixed(2) + ' km';
+      button.setAttribute('aria-pressed', true);
+      button.onclick = () => {
+        state.visible[i] = !state.visible[i];
+        button.setAttribute('aria-pressed', state.visible[i]);
+        update();
+      };
+      $('header section').append(button);
+    });
     render();
     $('#message').hidden = true;
   } catch (error) {

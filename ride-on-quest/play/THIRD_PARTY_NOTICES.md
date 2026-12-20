@@ -99,3 +99,9 @@ Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, re
 - [Géobase du réseau hydrographique du Québec (GRHQ)](https://www.donneesquebec.ca/recherche/dataset/grhq), regional archive 00, unit 00AB, RH_S. Reprojected and clipped surface polygons, rasterized the water mask and sampled it at 3 m for display.
 
 The preview applies relief shading, contours, illustrative vegetation colours and 2.5× vertical exaggeration.
+
+### Montréal pilot roads
+
+Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts. [Adresses Québec – AQréseau+](https://www.donneesquebec.ca/recherche/dataset/adresses-quebec), layers 85 and 97 (AQ20260701) and 16 (AQ20260501), retrieved 20 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected and reprojected road and Route verte segments, shared common links, ordered game routes and styled the overlay. These game directions do not establish cycling access, legal travel direction or seasonal availability.
+
+Avertissement : Le diffuseur ne peut garantir l’exactitude, la précision ou l’intégralité des données ni ne peut être tenu responsable des conclusions qui découlent de leur utilisation. Ces données n’ont aucune valeur légale.

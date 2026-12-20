@@ -1,3 +1,4 @@
+import { routeOverlay } from './corridors.mjs';
 import { loadGrid, cell, side, span, triangles, detail } from '../montreal-grid.mjs';
 
 const vertexShader = `
@@ -10,7 +11,7 @@ const vertexShader = `
 
 const fragmentShader = `
   varying vec3 point, slope;
-  uniform sampler2D shore;
+  uniform sampler2D shore, routes;
   uniform float relief;
   void main() {
     vec2 p = point.xz;
@@ -29,13 +30,18 @@ const fragmentShader = `
     land *= 1. - .16 * contour * (1. - smoothstep(.25,.7,width));
     float ripple = sin(.08*p.y + 2.*sin(.018*p.x + .03*p.y));
     vec3 river = vec3(.075,.46,.58) + .027 * ripple;
-    gl_FragColor = vec4(mix(land,river,wet),1.);
+    vec4 ink = texture2D(routes, p / 6000.);
+    gl_FragColor = vec4(mix(mix(land,river,wet), ink.rgb, ink.a),1.);
   }`;
 
 export async function createTerrain(T, canvas) {
-  const [grid, shore] = await Promise.all([
+  const [grid, shore, graph] = await Promise.all([
     loadGrid(),
-    new T.TextureLoader().loadAsync(new URL('../../montreal/shore.png', import.meta.url).href)
+    new T.TextureLoader().loadAsync(new URL('../../montreal/shore.png', import.meta.url).href),
+    fetch(new URL('../../montreal/roads.json', import.meta.url)).then(response => {
+      if (!response.ok) throw new Error('Missing Montréal corridors');
+      return response.json();
+    })
   ]);
   if (shore.image.width !== 2001 || shore.image.height !== 2001)
     throw new Error('Unexpected shore dimensions');
@@ -43,6 +49,7 @@ export async function createTerrain(T, canvas) {
   shore.minFilter = T.LinearFilter;
   shore.generateMipmaps = false;
   const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
+  const overlay = routeOverlay(T, graph);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 30000);
   const scene = new T.Scene();
   const relief = 2.5;
@@ -56,7 +63,7 @@ export async function createTerrain(T, canvas) {
   geometry.setAttribute('position', new T.BufferAttribute(vertices, 3));
   const material = new T.ShaderMaterial({
     vertexShader, fragmentShader, extensions: {derivatives: true},
-    uniforms: {shore: {value: shore}, relief: {value: relief}}
+    uniforms: {routes: {value: overlay.texture}, shore: {value: shore}, relief: {value: relief}}
   });
   scene.add(new T.Mesh(geometry, material));
 
@@ -90,9 +97,10 @@ export async function createTerrain(T, canvas) {
   }
 
   let previous = '';
-  function draw({x, z, yaw, pitch, zoom}) {
+  function draw({x, z, yaw, pitch, zoom, visible}) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const scale = Math.max(9600 / w, (h < 550 ? 9300 : 8500) / h) / zoom;
+    overlay.paint(scale, visible);
     const levels = detail(x, z, scale);
     if (previous !== levels.join()) {
       geometry.dispose();
@@ -119,5 +127,5 @@ export async function createTerrain(T, canvas) {
       }
     };
   }
-  return {draw};
+  return {draw, courses: graph.courses};
 }

@@ -1,4 +1,5 @@
 // Authored streetscape placement. Source roads, route distances and profiles stay unchanged.
+import {inBasin} from './harbour.mjs';
 import {planBlock, random, buildBlock} from './facades/kit.mjs';
 export const policy = Object.freeze({version:1,roadClearance:6,frontage:9,turnRadius:22,landmarkRadius:50,tile:100,maxSlope:1.5});
 
@@ -92,7 +93,7 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
     const samples=[];let water=false;
     for(let u=-b.plan.width/2-.3;u<=b.plan.width/2+.3+2;u+=2)for(let v=-1.5;v<=b.plan.depth+.3+2;v+=2) {
       const uu=Math.min(u,b.plan.width/2+.3),vv=Math.min(v,b.plan.depth+.3),x=b.x+b.tx*uu-b.tz*vv,z=b.z+b.tz*uu+b.tx*vv;
-      if(wet(x,z))water=true;
+      if(wet(x,z) || inBasin(x,z))water=true;
       samples.push(groundAt(grid,x,z));
     }
     if(water){rejects.water++;return;}

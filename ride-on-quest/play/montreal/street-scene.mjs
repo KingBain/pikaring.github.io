@@ -1,6 +1,7 @@
 import {batch} from '../assets/landmark/architecture.mjs';
 import {registry,shoreMask,mountLandmarks} from './landmarks.mjs';
-import {populate,chunkGeometry} from './streets.mjs';
+import {paintQuays,mountHarbour} from './harbour.mjs';
+import {groundAt,populate,chunkGeometry} from './streets.mjs';
 import {readFootprint} from './footprint-mesh.mjs';
 
 // No renderer, camera or clock. Prepare required assets before ride startup.
@@ -53,6 +54,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
   const material=new T.MeshLambertMaterial({map:atlas});
   const horizon=downtown(T);
   scene.add(horizon);
+  const updateHarbour=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
   const reference=new T.Mesh(footprint.geometry.clone(),new T.MeshLambertMaterial({color:'#dfd5b8'}));
   reference.position.fromArray(footprint.translation);scene.add(reference);
@@ -66,9 +68,29 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
     fragmentShader:`uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
       void main(){float wet=texture2D(shore,(p/3.+.5)/2001.).r;
       float light=.83+.17*dot(normalize(norm),normalize(vec3(-.4,1.,-.4)));
-      vec3 color=mix(vec3(.79,.76,.65)*light,vec3(.20,.49,.52),wet);
+      vec4 ink=texture2D(roads,(p-origin)/extent);
+      if(ink.b-ink.r>.5){wet=max(wet,ink.a);ink.a=0.;}
+      vec3 land=vec3(.79,.76,.65)*light;
+      vec3 river=vec3(.20,.49,.52);
+      if(p.x>4590. && p.x<5250. && p.y>2650. && p.y<4580.) {
+        // World-aligned granite slabs and broken bands of reflected sky.
+        vec2 slab=floor(p/vec2(3.,1.5));
+        float grain=fract(dot(slab,vec2(.37,.61)));
+        vec2 seam=fract(p/vec2(3.,1.5));
+        float joint=step(.04,min(seam.x,seam.y));
+        vec3 stone=mix(vec3(.39,.44,.47),vec3(.68,.68,.63),grain)*(.84+.16*joint);
+        float apron=smoothstep(4590.,4610.,p.x)*smoothstep(2650.,2720.,p.y)
+                    *(1.-smoothstep(4500.,4580.,p.y))*(1.-smoothstep(5180.,5250.,p.x));
+        land=mix(land,stone*light,apron);
+        vec2 wave=floor(p*vec2(.32,1.8));
+        float fleck=fract(dot(wave,vec2(.173,.419))+.013*mod(wave.x,11.)*mod(wave.y,7.));
+        vec3 blue=mix(vec3(.055,.32,.43),vec3(.14,.57,.63),fleck);
+        blue+=vec3(.26,.25,.21)*step(.93,fleck);
+        river=mix(river,blue,apron*(1.-smoothstep(60.,145.,depth)));
+      }
+      vec3 color=mix(land,river,wet);
       color=mix(color,vec3(.27,.42,.27)*light,smoothstep(65.,120.,vHeight));
-      vec4 ink=texture2D(roads,(p-origin)/extent);color=mix(color,ink.rgb,ink.a);
+      color=mix(color,ink.rgb,ink.a);
       if(night) {
         color*=vec3(.23,.32,.49);
         if(ink.a>.5)color+=vec3(.07,.08,.09)+vec3(.55,.32,.09)*smoothstep(.06,.16,ink.r-ink.g);
@@ -93,6 +115,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
     // texel translations, so moving between patches cannot shift the road edges.
     roadContext.clearRect(0,0,2048,2048);roadContext.save();roadContext.scale(2,2);roadContext.translate(-ox,-oz);
     roadContext.lineJoin=roadContext.lineCap='round';
+    paintQuays(roadContext);
     // Paint unions in layers so junction curbs never cover crossing pavement.
     const course=new Set(graph.courses.find(c=>c.id===courseId).roads);
     for(const [width,color,routeOnly] of [[11.6,'#dcd2b8',false],[7.2,'#718279',false],[.6,'#d5a46a',true]]) {
@@ -122,6 +145,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
         scene.add(item.mesh);cache.set(key,item);
       }
     }
+    updateHarbour(x,z,night);
     updateLandmarks(x,z,undefined,night);
   }
   return {update,stats:()=>({chunks:cache.size,switches}),dispose(){

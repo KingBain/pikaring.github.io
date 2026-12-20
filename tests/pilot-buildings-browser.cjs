@@ -31,6 +31,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       const shore=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src='../shore.png';});
       const {registry,shoreMask}=await import('../landmarks.mjs');
       const wet=shoreMask(shore);
+      const {berths,inBasin}=await import('../harbour.mjs');
+      for(const [x,z,kind,length,beam] of berths)
+        for(let i=x-beam/2;i<=x+beam/2;i+=.5)for(let j=z-length/2;j<=z+length/2;j+=.5)
+          if(!wet(i,j) && !inBasin(i,j))throw Error('Dry berth: '+kind+' at '+x+', '+z);
       const quay=registry(graph,grid,wet).find(p=>p.id==='quay-beacon');
       let waterDistance=Infinity;
       for(let x=Math.round(quay.x/3)-5;x<=Math.round(quay.x/3)+5;x++)
@@ -59,6 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       // Independent full-population road/reserve audit, using the runtime shoreline.
       let clearance=Infinity,reserveMargin=Infinity;
       for(const b of p.buildings) {
+        if(b.bounds.some(([x,z])=>inBasin(x,z)))throw Error('Building in basin: '+b.id);
         for(const s of roadSegments(graph))clearance=Math.min(clearance,polygonDistance(b.bounds,s.a,s.b));
         for(const r of p.reserves){if(inside([r.x,r.z],b.bounds))throw Error('Blocked reservation');reserveMargin=Math.min(reserveMargin,Math.min(...b.bounds.map((v,i)=>pointDistance([r.x,r.z],v,b.bounds[(i+1)%4])))-r.radius);}
       }
@@ -80,7 +85,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     });
     // Capture each kilometre plus distinct street and landmark approaches in both directions.
     const captures=[];
-    for(const at of [0,500,1000,1500,2000,2500,3000,3500,4000,4500,5000]) {
+    for(const at of [0,180,500,853,1000,1500,2000,2500,3000,3500,4000,4500,5000]) {
       await page.evaluate(at=>review.view.draw(review.pose(at)),at);
       const name='loop-'+String(at).padStart(4,'0')+'.png';await page.screenshot({path:path.join(out,name)});captures.push(name);
     }

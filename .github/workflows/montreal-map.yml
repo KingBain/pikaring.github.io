@@ -24,7 +24,7 @@ jobs:
         run: |
           node tools/validate-map.cjs tests/fixtures/montreal-mini.json
           node tools/check-map.mjs
-          node --test tests/buildings.test.cjs tests/block-review.test.cjs tests/map-contract.test.cjs tests/montreal-preview.test.mjs tests/map-build.test.mjs tests/mount-royal.test.mjs tests/old-port.test.mjs tests/gradients.test.mjs tests/urban-turns.test.mjs tests/ride-compat.test.cjs
+          node --test tests/facade-kit.test.mjs tests/buildings.test.cjs tests/block-review.test.cjs tests/map-contract.test.cjs tests/montreal-preview.test.mjs tests/map-build.test.mjs tests/mount-royal.test.mjs tests/old-port.test.mjs tests/gradients.test.mjs tests/urban-turns.test.mjs tests/ride-compat.test.cjs
 
   build:
     name: Rebuild Montréal twice

@@ -36,3 +36,13 @@ Include credits for each source used in the published game, since this root file
 The pilot [routes and overlay](docs/montreal-corridors.jpg) adapt AQréseau+ layers 16, 85 and 97. See the [pinned route selection](data/montreal-corridors.json) and [published attribution and changes](ride-on-quest/play/THIRD_PARTY_NOTICES.md). The AQréseau+ data carries this notice.
 
 > Avertissement : Le diffuseur ne peut garantir l’exactitude, la précision ou l’intégralité des données ni ne peut être tenu responsable des conclusions qui découlent de leur utilisation. Ces données n’ont aucune valeur légale.
+
+
+### Original Montréal façade study (#34)
+
+The [façade kit](docs/montreal-facade-kit.md), its procedural limestone/brick
+buildings, shopfronts, dormers, copper roofs, exterior stairs and editable SVG
+atlas are original work authored for Ride on Quest in 2026. No photographs,
+municipal textures or third-party architectural models were imported. The study
+uses the existing bundled Three.js; its MIT notice remains in the published
+renderer/vendor/three.LICENSE file.

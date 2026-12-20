@@ -1,0 +1,43 @@
+{
+  "browser": "156.0.8078.79",
+  "mode": "headless Chromium software WebGL; phone viewport emulation; Chromium app-window standalone and fullscreen; no physical phone",
+  "evidence": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 1000,
+      "scene": {
+        "engine": "three.js r149",
+        "ready": "true",
+        "detail": "near",
+        "triangles": "5828",
+        "drawCalls": "5"
+      }
+    },
+    {
+      "name": "phone-landscape",
+      "width": 844,
+      "height": 390,
+      "scene": {
+        "engine": "three.js r149",
+        "ready": "true",
+        "detail": "near",
+        "triangles": "5828",
+        "drawCalls": "5"
+      }
+    },
+    {
+      "name": "phone-portrait",
+      "width": 390,
+      "height": 844,
+      "scene": {
+        "engine": "three.js r149",
+        "ready": "true",
+        "detail": "near",
+        "triangles": "5828",
+        "drawCalls": "5"
+      }
+    }
+  ],
+  "errors": []
+}

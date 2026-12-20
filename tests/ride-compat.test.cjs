@@ -11,7 +11,7 @@ const moduleAt = path => require(resolve(renderer, path));
 const course = moduleAt('game/course.js');
 const battle = moduleAt('game/battle.js');
 const progress = moduleAt('game/progress.js');
-const resume = moduleAt('game/resume.js');
+const saveMap = moduleAt('game/save-map.js');
 const roads = moduleAt('game/roadnet.js');
 const ride = moduleAt('game/ride.js');
 const protocol = moduleAt('trainer/protocol.js');
@@ -73,6 +73,7 @@ test('landing PIN rejects invalid input and forwards the route only after four c
 
 const map = browserScript('../assets/map/map-data.js').mapData;
 const net = roads.build(map.roads, map.island, map.places);
+const resume = moduleAt('game/resume.js').forMap(saveMap.create(map, net, roads));
 
 test('every shipped course starts and moves in both directions', () => {
   assert.ok(map.courses.length > 0);
@@ -218,7 +219,7 @@ test('short, expired and malformed snapshots are excluded from the resume prompt
   assert.ok(resume.save(storage, valid));
   assert.ok(resume.worthAsking(resume.load(storage, valid.at)));
   assert.equal(resume.load(storage, valid.at + 24 * 3600 * 1000), null);
-  storage.setItem(resume.KEY + '.c0', '{');
+  storage.setItem(resume.KEY + '.c' + JSON.parse(storage.getItem(resume.KEY)).slot + '0', '{');
   assert.equal(resume.load(storage, valid.at), null);
   storage.setItem(resume.KEY, '{');
   assert.equal(resume.load(storage, valid.at), null);
@@ -236,4 +237,183 @@ test('failed exports preserve recovery and only a matching success clears the ri
   const success = await resume.saveThenClear(storage, t0, async () => true);
   assert.equal(success.ok, true);
   assert.equal(storage.length, 0);
+});
+
+// Captured with the unmodified v1 writer at 999fd3c using snapshot(30).
+const legacySave = require('./fixtures/resume-v1.json');
+const sampleMap = require('./fixtures/montreal-mini.json');
+const now = legacySave['rq.resume'].at + 1000;
+function oldStorage() {
+  const storage = memoryStorage();
+  for (const [key, value] of Object.entries(legacySave)) storage.setItem(key, JSON.stringify(value));
+  return storage;
+}
+
+function montreal({ reverse = false, revision = 'synthetic-1' } = {}) {
+  const data = structuredClone(sampleMap);
+  data.revision = revision;
+  // The current road builder indexes names. Use stable keys for that adapter.
+  for (const edge of data.roads.edges) edge.name = edge.id;
+  if (reverse) data.roads.edges.reverse();
+  const network = roads.build(data.roads, data.island, data.places);
+  const context = saveMap.create(data, network, roads);
+  const spawn = roads.courseStart(network, data.courses[0], 'right');
+  return { context, spawn, loader: moduleAt('game/resume.js').forMap(context) };
+}
+
+test('v1 on the original network preserves position and upgrades on the next save', () => {
+  const store = oldStorage();
+  const old = resume.load(store, now);
+  assert.deepEqual(old, resume.load(store, now));
+  assert.deepEqual(old.pos, { road: 0, s: 150, dir: 1 });
+  assert.equal(old.rec.samples.at(-1).rd, 0);
+  assert.equal(JSON.parse(store.getItem(resume.KEY)).v, 1);
+  assert.ok(resume.save(store, old));
+  const header = JSON.parse(store.getItem(resume.KEY));
+  assert.equal(header.v, 2);
+  assert.equal(header.pos.roadId, map.roads.edges[0].name);
+  assert.equal(header.pos.road, undefined);
+  assert.equal(store.getItem('rq.resume.c0'), null);
+  const current = resume.load(store, now);
+  assert.deepEqual(current, resume.load(store, now));
+  assert.deepEqual(current.pos, old.pos);
+  assert.deepEqual(current.rec.samples, old.rec.samples);
+  assert.deepEqual(current.run, old.run);
+});
+
+test('legacy quest on Montréal resets once without attributing old samples to new streets', () => {
+  const store = oldStorage();
+  const { spawn, loader } = montreal();
+  const first = loader.load(store, now);
+  assert.deepEqual(first, loader.load(store, now));
+  assert.equal(first.positionReset, true);
+  assert.deepEqual(first.pos, spawn);
+  assert.equal(first.outing.course, 'port-loop');
+  assert.deepEqual(first.ghost, { course: 'port-loop', side: 'right' });
+  assert.equal(first.rec.ghostFrom, 30);
+  assert.equal(first.rec.dist, 150);
+  assert.ok(first.rec.samples.every(s => s.rd == null));
+  assert.equal(first.rec.samples[0].lat, legacySave['rq.resume.c0'].lat[0]);
+  assert.deepEqual(first.run, legacySave['rq.resume'].run);
+  assert.ok(loader.canContinue(first));
+  assert.ok(loader.save(store, first));
+  const after = loader.load(store, now);
+  assert.deepEqual(after, loader.load(store, now));
+  assert.equal(after.positionReset, undefined);
+  assert.deepEqual(after.pos, spawn);
+  assert.deepEqual(after.run, first.run);
+  assert.ok(after.rec.samples.every(s => s.rd == null));
+});
+
+test('stable IDs survive road reordering while a new revision resets the route', () => {
+  const store = oldStorage();
+  const { loader } = montreal();
+  const snap = loader.load(store, now);
+  snap.pos = { road: 0, s: 42, dir: -1 };
+  Object.assign(snap.rec.samples[0], { rd: 0, rs: 42, rdir: -1 });
+  assert.ok(loader.save(store, snap));
+  const reordered = montreal({ reverse: true }).loader.load(store, now);
+  assert.deepEqual(reordered.pos, { road: 2, s: 42, dir: -1 });
+  assert.equal(reordered.rec.samples[0].rd, 2);
+  const updated = montreal({ revision: 'synthetic-2' });
+  const changed = updated.loader.load(store, now);
+  assert.equal(changed.positionReset, true);
+  assert.deepEqual(changed.pos, updated.spawn);
+  assert.equal(changed.rec.samples[0].rd, undefined);
+});
+
+test('invalid road offsets and missing stable IDs cannot redirect a saved quest', () => {
+  const { loader, spawn } = montreal();
+  for (const patch of [{ roadId: 'absent' }, { dir: 0 }, { s: -1 }, { s: 1e9 }]) {
+    const store = oldStorage();
+    assert.ok(loader.save(store, loader.load(store, now)));
+    const header = JSON.parse(store.getItem(resume.KEY));
+    Object.assign(header.pos, patch);
+    store.setItem(resume.KEY, JSON.stringify(header));
+    const saved = loader.load(store, now);
+    assert.deepEqual(saved, loader.load(store, now));
+    assert.deepEqual(saved.pos, spawn);
+    assert.equal(saved.positionReset, true);
+    assert.deepEqual(saved.run, header.run);
+  }
+});
+
+test('broken headers and chunks stay untouched across repeated reads', () => {
+  const { loader } = montreal();
+  for (const [key, bad] of [
+    ['rq.resume', '{'], ['rq.resume.c0', '{}'],
+    ['rq.resume', JSON.stringify({ ...legacySave['rq.resume'], v: 99 })],
+    ['rq.resume', JSON.stringify({ ...legacySave['rq.resume'], run: {} })],
+  ]) {
+    const store = oldStorage();
+    store.setItem(key, bad);
+    for (let i = 0; i < 2; i++) {
+      assert.equal(loader.load(store, now), null);
+      assert.equal(store.getItem(key), bad);
+      assert.equal(store.length, 2);
+    }
+  }
+});
+
+test('a failed header commit keeps the old chunks readable for retry', () => {
+  const store = oldStorage();
+  const { loader } = montreal();
+  const snap = loader.load(store, now);
+  const write = store.setItem;
+  const writer = {};
+  store.setItem = (key, text) => {
+    if (key === resume.KEY) throw Error('storage full');
+    write(key, text);
+  };
+  assert.equal(loader.save(store, snap, writer), false);
+  assert.deepEqual(resume.load(store, now).pos, legacySave['rq.resume'].pos);
+  assert.deepEqual(loader.load(store, now), snap);
+  store.setItem = write;
+  assert.ok(loader.save(store, snap, writer));
+  assert.deepEqual(loader.load(store, now).run, snap.run);
+});
+
+test('backup restore preserves rider progress and scopes only map-specific settings and badges', () => {
+  const backup = moduleAt('platform/backup.js');
+  const store = oldStorage();
+  const { context, loader } = montreal();
+  const profile = {
+    'rq.heroes': { warrior: { level: 4, min: 22 } },
+    'rq.player': { xp: 925 },
+    'rq.ftp': [{ ftp: 205 }],
+    'rq.records': [{ km: 18, min: 40 }],
+    'rq.settings': { courseId: 'around', ftp: 205, minutes: 45, units: 'metric' },
+    'rq.badges': { got: { island: '2025-01-01' }, c: { stars: 10, roads: [0, 1] } },
+  };
+  const ls = Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, JSON.stringify(v)]));
+  const restored = backup.parse(backup.toText(backup.build({ ls })));
+  for (let i = 0; i < 2; i++) {
+    backup.restoreLs(store, restored.ls);
+    const settings = context.settings(JSON.parse(store.getItem('rq.settings')));
+    const badges = context.badges(JSON.parse(store.getItem('rq.badges')));
+    assert.deepEqual(settings, { ...profile['rq.settings'], courseMap: context.identity, courseId: 'port-loop' });
+    assert.deepEqual(context.settings(settings), settings);
+    assert.deepEqual(badges.got, profile['rq.badges'].got);
+    assert.equal(badges.c.stars, 10);
+    assert.deepEqual(badges.c.roads, []);
+    assert.deepEqual(context.badges(badges), badges);
+    assert.deepEqual(loader.load(store, now).run, legacySave['rq.resume'].run);
+    assert.deepEqual(backup.collectLs(store), ls);
+  }
+});
+
+test('completed quests and interrupted trials stay exportable without offering continuation', () => {
+  const { loader } = montreal();
+  for (const kind of ['quest', 'trial']) {
+    const store = oldStorage();
+    const header = JSON.parse(store.getItem(resume.KEY));
+    header.kind = kind;
+    header.run = kind === 'trial' ? null : { ...header.run, done: true, seg: null };
+    store.setItem(resume.KEY, JSON.stringify(header));
+    const saved = loader.load(store, now);
+    assert.ok(loader.worthAsking(saved));
+    assert.equal(loader.canContinue(saved), false);
+    assert.equal(saved.rec.samples.length, 30);
+    assert.deepEqual(saved, loader.load(store, now));
+  }
 });

@@ -565,6 +565,7 @@
     "resume.go": "Continue riding ▶",
     "resume.save": "Save up to here (summary and FIT)",
     "resume.drop": "Discard",
+    "resume.mapChanged": "The previous position is unavailable. Continue from the default route start with your workout progress intact.",
     "resume.goNote": "A battle in progress starts over from the beginning.",
     "more.trialDone": "The trial is done!",
     "out.trial": "The Queen’s Trial",

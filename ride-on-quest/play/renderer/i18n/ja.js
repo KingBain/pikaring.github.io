@@ -565,6 +565,7 @@
     "resume.go": "続きから走る ▶",
     "resume.save": "ここまでを保存する（まとめと FIT）",
     "resume.drop": "捨てる",
+    "resume.mapChanged": "前の位置が使えないため、トレーニングの進みを保ったまま既定コースの出発点から再開します。",
     "resume.goNote": "戦闘の途中だったときは、その戦闘をはじめから。",
     "more.trialDone": "試練を終えた！",
     "out.trial": "女王の試練",

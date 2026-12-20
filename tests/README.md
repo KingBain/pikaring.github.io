@@ -32,3 +32,11 @@ For a manual check, run `python3 -m http.server 8000 --bind 127.0.0.1 --director
 4. Finish and save. Reload again and check that the completed quest no longer prompts for recovery.
 
 Before changing save formats in #20, retain a synthetic snapshot written by the old serializer as a migration fixture. A round trip through the current serializer alone cannot prove backward compatibility.
+
+## Map-aware recovery
+
+Run `node --test tests/ride-compat.test.cjs` for migration coverage. The synthetic fixture in `fixtures/resume-v1.json` was written by the original serializer at 999fd3c using the 30-sample quest helper and an empty outing. Keep it frozen when changing the writer. The Montréal tests use the small contract fixture with edge IDs as lookup names for the current road builder.
+
+The original untagged saves can reuse numeric positions only on the audited legacy network (fl1u3d). Version 2 stores the world, revision and stable road keys. A mismatched route starts at the active default course. Historical coordinates and workout data remain available, while incompatible road references are excluded from badges and ghost playback. The local backup format continues to exclude interrupted rides.
+
+Loading does not rewrite a snapshot. On the first successful autosave after resuming, the writer commits new chunks before retiring the previous set. A failed commit leaves the original readable. The existing 30-second minimum and 24-hour recovery window still apply.

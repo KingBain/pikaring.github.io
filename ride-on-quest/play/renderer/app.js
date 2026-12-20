@@ -5,6 +5,8 @@
   window.__rq = { timeScale: 1 };   // テスト用（timeScale で時計を速める）
   // 島の道の網（分かれ道でつながった道。renderer/game/roadnet.js）。旅・フリーライド・試練はこの上を走る
   const net = RQ.net = RQ.roadnet.build(RQ.mapData.roads, RQ.mapData.island, RQ.mapData.places);
+  const saveMap = RQ.saveMap.create(RQ.mapData, net, RQ.roadnet);
+  if (RQ.mapData.worldId) net.version = [saveMap.identity.worldId, saveMap.identity.revision, net.version].join('-');
 
   /* ---------- 設定と記録（このPCだけに覚える。読めなくても既定値で動く） ---------- */
   // 言語（renderer/i18n。2026-10-23 ユーザー判断）：保存した言語で画面の文字を入れ替える。まだ選んでいなければ、最初の起動で1回だけ言語の窓を出す
@@ -63,6 +65,7 @@
   let saveFailed = false, saveWarned = false;
   const saveJSON = (k, v) => { try { STORE.setItem(k, JSON.stringify(v)); return true; } catch (e) { saveFailed = true; console.warn('記録を書けなかった', k, e); return false; } };
   const settings = Object.assign({ hero3d: true, minutes: 60, difficulty: 'normal', effect: 50, dots: 540, rideHero: 'warrior', rideMode: 'grade', ergPct: 65, ergOn: true, courseId: 'around', playerName: '', weekGoal: 'c4', photos: true, gfx: (RQ.platform.kind === 'web' && matchMedia('(pointer: coarse)').matches) ? 'light' : 'normal', shareUrl: RQ.shareCfg.DEFAULT_URL, shareAuto: false, reportMode: 'local', bgmVol: 70, sfxVol: 80, sfxType: true, sfxCue: true }, RQ.scenes.soundSettings(loadJSON(SETTINGS_KEY, {})));   // 音：前のミュートは BGM・効果音のオフに読み替える
+  Object.assign(settings, saveMap.settings(settings));
   if (RQ.shareCfg.migrate(settings)) saveJSON(SETTINGS_KEY, settings);
   // 単位（2026-10-24 ユーザー判断）：設定で選んでいなければ言語で決める（日本語＝km、英語＝mi）。中の値は SI のまま。体重も中では kg
   // 体重（2026-10-24 ユーザー判断：本人の体重だけを入れてもらい、速さの計算には自転車と装備の分 BIKE_KG を足す。W/kg は本人の体重で割る）。
@@ -643,7 +646,7 @@
   function showBadges() {
     swap(null); endWorld(); U.setBg('islandMap');
     screen.innerHTML = '';
-    const BG = RQ.badges, st = BG.load(loadJSON(BADGE_KEY, null)), recs = loadJSON(RECORD_KEY, []);
+    const BG = RQ.badges, st = BG.load(saveMap.badges(loadJSON(BADGE_KEY, null))), recs = loadJSON(RECORD_KEY, []);
     const p = BG.progress(st, recs, { goal: RQ.habit.goalOf(settings.weekGoal), roadsTotal: net.roads.length });
     const wrap = el('div', 'select collection badges');
     wrap.appendChild(el('h2', null, `${t('badge.title')}　${t('badge.count', { got: Object.keys(st.got).length, all: BG.BADGES.length })}`));
@@ -1379,9 +1382,9 @@
       const smp = rec.samples, roads = {};
       let gain = 0; smp.forEach((x, i) => { if (i && x.alt != null && smp[i - 1].alt != null) gain += Math.max(0, x.alt - smp[i - 1].alt); });
       for (const x of smp) if (x.rd != null) { const r = roads[x.rd] || (roads[x.rd] = { lo: Infinity, hi: -Infinity }); r.lo = Math.min(r.lo, x.rs); r.hi = Math.max(r.hi, x.rs); }
-      const done = Object.entries(roads).filter(([i, r]) => net.roads[i] && r.hi - r.lo >= net.roads[i].len * 0.6).map(([i]) => +i);   // 道の6割以上を通った道
+      const done = Object.entries(roads).filter(([i, r]) => net.roads[i] && r.hi - r.lo >= net.roads[i].len * 0.6).map(([i]) => saveMap.ids[i]);   // 道の6割以上を通った道
       const facts = { ...(o.facts || {}), sec: tr.sec, gain, roads: done, ftpUp: !!((o.facts || {}).ftpUp || up.ups) };
-      const r = RQ.badges.update(loadJSON(BADGE_KEY, null), facts, recs, { goal: RQ.habit.goalOf(settings.weekGoal), roadsTotal: net.roads.length });
+      const r = RQ.badges.update(saveMap.badges(loadJSON(BADGE_KEY, null)), facts, recs, { goal: RQ.habit.goalOf(settings.weekGoal), roadsTotal: net.roads.length });
       saveJSON(BADGE_KEY, r.state);
       return r.fresh;
     } catch (e) { console.error('勲章を数えられなかった', e); return []; }
@@ -1627,7 +1630,7 @@
      旅・女王の試練の間、RESUME_SEC 秒ごとに、記録と旅の進みを localStorage に書く。読み直して開いたら「続きから走る（旅の途中だけ）／ここまでを保存する／捨てる」。
      まとめを出したら・選ぶ画面に戻ったら消す。続きからは、同じ位置・同じ旅の進み・残り時間から（戦闘の途中なら、その戦闘をはじめから。ゴーストは出さない）。
      読み直すまでの時間は、一時停止と同じく記録のすき間（FIT は 1 つ）。 */
-  const RES = RQ.resume, RESUME_SEC = 5, LS = STORE;
+  const RES = RQ.resume.forMap(saveMap), RESUME_SEC = 5, LS = STORE;
   // resumeAsk：聞いている控え（選ぶまで、と「ここまでを保存する」のまとめを出し終えるまで残す）。resumeSaving：保存を選んだ（まとめの途中）
   let resW = {}, resT = RESUME_SEC, resumeAsk = null, resumeSaving = false, resumeBox = null;
   // 新しく走り始めてよいか。聞いている途中なら、窓が消えていれば出し直して、始めない
@@ -1640,9 +1643,9 @@
     if (!LS || !rec || !(run || trialOn) || !outing) return;
     if (resumeAsk) return;   // 前の控えを聞いている途中・保存している途中は書かない（前の走りを上書きして消さない）
     const ex = world && world.extras();
-    RES.save(LS, { kind: trialOn || (run && run.trial) ? 'trial' : 'quest', at: Date.now(), rec, run,
+    if (!RES.save(LS, { kind: trialOn || (run && run.trial) ? 'trial' : 'quest', at: Date.now(), rec, run,
       pos: ex ? { road: ex.road, s: ex.s, dir: ex.dir } : null, ghost: questGhost, planned: !!(run && !run.cont && questGhost),
-      outing, freeSeg, tod: RQ.tod.sec, talkLog, heroId: run ? run.heroId : trialHero, trialHero, trialInfo, trialStart }, resW);
+      outing, freeSeg, tod: RQ.tod.sec, talkLog, heroId: run ? run.heroId : trialHero, trialHero, trialInfo, trialStart }, resW)) saveFailed = true;
   }
   function clearResume() { resumeDone(); if (LS) RES.clear(LS); }
   function resumeDone() { resumeAsk = null; resumeSaving = false; resW = {}; unveil(); }   // 聞き終えた（控えそのものは消さない）
@@ -1666,6 +1669,7 @@
     const hero = D.HEROES[snap.heroId] || D.HEROES[D.HERO_ORDER[0]], go = RES.canContinue(snap);
     const ago = t('resume.ago', { n: Math.max(0, Math.round((Date.now() - snap.at) / 60000)) });
     const note = t(snap.kind === 'trial' ? 'resume.trial' : 'resume.quest', { hero: hero.n, m: Math.round(snap.rec.samples.length / 60), km: RQ.units.dist((snap.rec.dist || 0) / 1000, 2), ago })
+      + (go && snap.positionReset ? ' ' + t('resume.mapChanged') : '')
       + (go && snap.run.seg.type === 'battle' ? ' ' + t('resume.goNote') : '');
     const buttons = [...(go ? [[t('resume.go'), () => resumeGo(snap)]] : []), [t('resume.save'), () => resumeSave(snap)], [t('resume.drop'), clearResume]];
     resumeBox = U.pickWin(screen, { title: t('resume.title'), note, buttons, cls: 'resume-ask' });
@@ -1712,5 +1716,9 @@
   Object.defineProperty(window.__rq, 'run', { get: () => run });
   Object.defineProperty(window.__rq, 'ghostList', { get: () => (world && world.ghostList) || (view && view.ghostList) || null });   // テスト用：ゴーストの配列（足すと出る）
   Object.defineProperty(window.__rq, 'ghosts', { get: () => (world && world.ghostsNow && world.ghostsNow()) || (view && view.ghostsNow && view.ghostsNow()) || [] });   // テスト用：いまのゴーストの出方
-  { const snap = LS ? RES.load(LS) : null; if (RES.worthAsking(snap)) resumeAsk = snap; else if (LS) RES.clear(LS); showSelect(); }   // 前の走りが途中なら、showSelect の終わりで聞く（短すぎる・古い控えは showSelect が消す）
+  // Only discard a successfully decoded short ride. Leave unreadable data intact.
+  const pending = LS && RES.load(LS);
+  if (RES.worthAsking(pending)) resumeAsk = pending;
+  else if (pending) RES.clear(LS);
+  showSelect();
 })();

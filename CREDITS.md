@@ -4,7 +4,7 @@ Original game by pikaring. The original terms of use and third-party credits are
 
 ## Montréal geographic sources
 
-These are candidate sources reviewed on 19 December 2026 for the Old Montréal pilot. The current game still uses the original map. The two shoreline previews are for review outside the published site.
+These are candidate sources reviewed on 19 December 2026 for the Old Montréal pilot. The current game still uses the original map. The standalone [3D preview](ride-on-quest/play/montreal/index.html) and [screenshot](docs/montreal-preview.jpg) use the two MRNF datasets described below. The [published credits](ride-on-quest/play/THIRD_PARTY_NOTICES.md) describe the adaptations.
 
 The [source manifest](data/montreal-sources.json) records the sample queries, editions, coverage limits and fallback options. The catalogues list [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), which permits adaptation and redistribution, including commercial use, with attribution.
 

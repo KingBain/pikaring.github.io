@@ -45,9 +45,9 @@ test('landing PIN rejects invalid input and forwards the route only after four c
   const error = {};
   const visits = [];
   const base = 'https://example.invalid/ride-on-quest/';
+  const location = { search: '?lang=en', hash: '#ride', assign: url => visits.push(url) };
   browserScript(resolve(site, script), {
-    URL,
-    location: { search: '?lang=en', hash: '#ride', assign: url => visits.push(url) },
+    URL, location,
     document: {
       currentScript: { src: new URL(script, base).href },
       documentElement: { lang: 'en' },
@@ -69,6 +69,10 @@ test('landing PIN rejects invalid input and forwards the route only after four c
   assert.equal(pin['aria-invalid'], undefined);
   assert.deepEqual(visits, [base + 'play/renderer/game.html?lang=en#ride']);
   assert.ok(readFileSync(resolve(renderer, 'game.html')).length);
+  location.hash = '#montreal';
+  pin.value = '4567';
+  events.input();
+  assert.equal(visits[1], base + 'play/montreal/');
 });
 
 const map = browserScript('../assets/map/map-data.js').mapData;

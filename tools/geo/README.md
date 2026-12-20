@@ -86,3 +86,20 @@ The 6 km square starts at easting 296000.5 and northing 5044000.5 in EPSG:2950. 
 The 100 m grid uses every fourth near vertex. Every decoded tile is checked against its shared grid, including duplicated edges. When drawing mixed detail, stitch intermediate fine vertices to the coarse edge to avoid cracks. The renderer is tracked in #25.
 
 The build checks the four pinned 1 m controls within 1 cm. Nearest vertices can differ after averaging and horizontal displacement. The pilot rejects differences above 2 m at 25 m spacing and 5 m at 100 m spacing at these points. These thresholds are regression checks for this area.
+
+## Publish the terrain preview
+
+From the repository root, run the following with the pinned environment. Use the same external cache as above. Omit `--offline` on the first build if the source files are missing.
+
+```sh
+terrain=$(python tools/geo/terrain.py --work "$work" --offline)
+python tools/geo/package_preview.py "$terrain"
+node --test tests/montreal-preview.test.mjs
+python -m http.server 8000 --bind 127.0.0.1 --directory ride-on-quest
+```
+
+Visit [the preview PIN page](http://127.0.0.1:8000/#montreal). The normal PIN route still opens the current game. See the [overview screenshot](../../docs/montreal-preview.jpg) and [published attribution](../../ride-on-quest/play/THIRD_PARTY_NOTICES.md).
+
+Only two geographic files ship in `play/montreal/`. The binary starts with ASCII `MTL1` and concatenates the 36 row-major tiles at 25 m followed by the 36 at 100 m. Each level shares its samples with the near grid. The decoder verifies shared heights and water flags. The renderer varies triangle spacing with screen scale and distance from the focus point. Coarse cells use a triangle fan at fine edges. The 2001 × 2001 monochrome PNG samples the 1 m water mask every 3 m, including both edges. Its northwest sample maps to (0, 0) in the local east/south frame. The shader colours the continuous terrain surface using that mask. Very narrow water features may disappear between samples.
+
+Check all three views, mixed-detail edges, zoom, pan, rotation and missing-asset handling. The preview reads no ride state. Relief exaggeration is visual only. Colour bands suggest land cover and do not represent a vegetation survey.

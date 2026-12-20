@@ -69,7 +69,7 @@
     const st = load(st0), c = st.c, f = facts || {};
     c.crits += f.crits || 0; c.stars += f.stars || 0; c.bossWins += f.bossWins || 0; c.eliteWins += f.eliteWins || 0; c.gain += f.gain || 0;
     for (const h of f.heroes || []) if (!c.heroes.includes(h)) c.heroes.push(h);
-    if (f.roads && f.roads.length) { const set = new Set(c.roads); for (const x of f.roads) set.add(x); c.roads = [...set].sort((a, b) => a - b); }
+    if (f.roads && f.roads.length) { const set = new Set(c.roads); for (const x of f.roads) set.add(x); c.roads = [...set].sort(); }
     const p = progress(st, recs, { goal, roadsTotal, now });
     const ok = {
       streak3: p.streak3 >= 3, streak7: p.streak7 >= 7, streak30: p.streak30 >= 30, goal1: p.goal1 > 0, goal4: p.goal4 >= 4,

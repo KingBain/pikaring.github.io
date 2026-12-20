@@ -5,6 +5,8 @@ const red=0xb33d32, cream=0xffdf9b, iron=0x234554;
 export const models = {
   ...Object.fromEntries(['basilica','market','clock','wheel'].flatMap(name=>
     [false,true].map(far=>[name+(far?'Far':''),{type:'architecture',name,far}]))),
+  cross:{type:'skyline',name:'cross'},crossFar:{type:'skyline',name:'cross',far:true},
+  mill:{type:'skyline',name:'mill'},millFar:{type:'skyline',name:'mill',far:true},
   beacon: {type:'authored', parts:[
     [iron,3,1.6,3,0,0,0], [red,1.8,6,1.8,0,3.7,0],
     [cream,1.84,1.3,1.84,0,4,0], [iron,2.8,.35,2.8,0,6.8,0],
@@ -25,6 +27,10 @@ export const placements = [
   {id:'lookout-cairn', course:'mount-royal', anchor:'finish',
     east:-16, south:0, yaw:Math.PI/2, groundOffset:-.15, radius:2.2,
     model:'cairn', simplified:'cairnFar', simplifyAt:100, visibleTo:240},
+  {id:'mount-royal-cross',course:'mount-royal',anchor:'finish',east:30,south:-45,
+    yaw:-.61,groundOffset:0,radius:6,model:'cross',simplified:'crossFar',simplifyAt:125,visibleTo:245},
+  {id:'five-roses',course:'old-port',anchor:'midpoint',edge:'aq-16-15282',east:74.8,south:59.25,
+    yaw:-2.35,groundOffset:0,radius:18,model:'mill',simplified:'millFar',simplifyAt:135,visibleTo:245},
   ...[
     // Model, route edge, east, south, yaw, reservation half-width and half-depth.
     ['basilica','aq-85-88215',-39.16,-20.06,1.097,18,18],

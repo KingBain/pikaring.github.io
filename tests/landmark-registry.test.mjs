@@ -112,3 +112,29 @@ test('wheel keeps cabins level, repeats in 180 seconds and skips inactive geomet
   assert.equal(far.children[0].rotation.z,Math.PI/2);
   assert.equal(cabins.instanceMatrix.version,version);
 });
+
+test('skyline lights switch independently of the structure and preserve real-world scale',()=>{
+  const scene=new T.Scene(),update=mountLandmarks(T,scene,entries);
+  for(const [id,width,height,lit] of [['mount-royal-cross',11,31.4,0xffffff],['five-roses',27,32,0xff1510]]) {
+    const p=entries.find(e=>e.id===id);
+    const root=scene.getObjectByName(id);
+    for(const [i,variant] of root.children.entries()) {
+      const x=p.x+(i?p.simplifyAt+1:60);
+      update(x,p.z,0,false);
+      const [frame,lamps]=variant.children;
+      const bounds=frame.geometry.boundingBox??new T.Box3().setFromBufferAttribute(frame.geometry.attributes.position);
+      assert.ok(Math.abs(bounds.max.x-bounds.min.x-width)<.01);
+      assert.ok(Math.abs(bounds.max.y-height)<.01);
+      const day=lamps.material.color.getHex();
+      update(x,p.z,0,true);
+      assert.ok(root.visible && variant.visible);
+      assert.equal(lamps.material.color.getHex(),lit);
+      assert.equal(lamps.material.fog,false);
+      assert.ok(frame.material.color.r<.3);
+      update(x,p.z,0,false);
+      assert.equal(lamps.material.color.getHex(),day);
+      assert.equal(lamps.material.fog,true);
+      assert.equal(frame.material.color.r,1);
+    }
+  }
+});

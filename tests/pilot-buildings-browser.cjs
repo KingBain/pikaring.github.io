@@ -126,7 +126,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await fallback.goto(base+'/play/montreal/ride.html');await fallback.locator('main:not([hidden])').waitFor();
     await fallback.locator('#start').click();assert.equal(await fallback.locator('#street-canvas').isHidden(),true);
     const mountain=await browser.newPage();await mountain.goto(base+'/play/montreal/ride.html?course=mount-royal');await mountain.locator('main:not([hidden])').waitFor();
-    assert.equal(await mountain.locator('#camera-toggle').isHidden(),true);
+    await mountain.locator('#start').click();assert.equal(await mountain.locator('#street-canvas').isHidden(),true);
+    await mountain.locator('#camera-toggle').click();await mountain.waitForSelector('#street-canvas[data-ready=true]');
     const app=await chromium.launchPersistentContext(fs.mkdtempSync(path.join(out,'app-profile-')),{...options,viewport:{width:844,height:390},args:[...options.args,'--app='+base+'/play/montreal/ride.html']});
     try {const p=app.pages()[0];await p.locator('main:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>matchMedia('(display-mode: standalone)').matches),true);await p.locator('#start').click();await p.waitForSelector('#street-canvas[data-ready=true]');await p.evaluate(()=>document.documentElement.requestFullscreen());assert.equal(await p.evaluate(()=>!!document.fullscreenElement),true);await p.screenshot({path:path.join(out,'standalone.png')});}finally{await app.close();}
     fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({browser:await browser.version(),mode:'headless Chromium software WebGL; phone viewport and app-window emulation only',...summary,...frames,animation,reverseSamples:reverse,captures,errors},null,2)+'\n');

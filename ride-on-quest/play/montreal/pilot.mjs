@@ -10,7 +10,7 @@ const trainer = RQ.trainer;
 const km = m => (m/1000).toFixed(2);
 const status = message => { $('#status').textContent = message; };
 const bike = () => trainer.state.src === 'ble';
-let streetView, streetMode=true;
+let streetView, streetMode=!mountain;
 let frameId, view, lap, running = false, speed = 0, last, lastSave, useBike;
 function save() {
   try {
@@ -74,18 +74,19 @@ function draw() {
     : Math.max(2700/innerHeight, 1200/innerWidth);
   const camera = running ? {x:pos(1), z:pos(0), zoom:scale/1.5}
     : {x:Math.max(0, (mountain ? 3070 : 4520) - (innerWidth >= 700 ? 190*overview : 0)), z:mountain ? 2250 : 3800, zoom:scale/overview};
-  const inStreet=running && !mountain && streetMode && !!streetView;
+  const inStreet=running && streetMode && !!streetView;
   $('#street-canvas').hidden=!inStreet;$('canvas').hidden=!!inStreet;
   $('#camera-toggle').textContent=inStreet?'Map view':'Street view';
   const vx=ride.dir*(b[1]-a[1]),vz=ride.dir*(b[0]-a[0]),headingLength=Math.hypot(vx,vz);
-  const frame = inStreet ? streetView.draw({x:pos(1),z:pos(0),dx:vx/headingLength,dz:vz/headingLength}) :
-    view.draw({...camera, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
+  const night = $('#night').checked;
+  const frame = inStreet ? streetView.draw({night,x:pos(1),z:pos(0),dx:vx/headingLength,dz:vz/headingLength}) :
+    view.draw({...camera,night, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
   $('#rider').hidden = !running || inStreet;
   $('#rider').style.transform = 'rotate(' + Math.atan2(ride.dir*(b[1]-a[1]),ride.dir*(a[0]-b[0])) + 'rad)';
   const g = view.graph.grid;
   for (const {label,point} of lap.places) {
     const [x,y] = frame.project(6000*(point.lon-g.lon0)/(g.lon1-g.lon0),6000*(point.lat-g.lat0)/(g.lat1-g.lat0));
-    label.hidden = !running || x < 74 || x > innerWidth-74 || y < 145 || y > innerHeight-80;
+    label.hidden = !running || (mountain && inStreet) || x < 74 || x > innerWidth-74 || y < 145 || y > innerHeight-80;
     label.style.left = x+'px';
     label.style.top = y+'px';
   }
@@ -163,11 +164,10 @@ function tick(now) {
 try {
   view = await createTerrain(THREE, $('canvas'));
   let artWarning='';
-  if(!mountain) {
-    try {streetView=await createStreetView(THREE,$('#street-canvas'),view);}
-    catch(error){console.warn('Street art unavailable',error);artWarning='Street art unavailable. Map view is ready.';}
-  }
-  $('#camera-toggle').hidden=mountain || !streetView;
+  try {streetView=await createStreetView(THREE,$('#street-canvas'),view,courseId);}
+  catch(error){console.warn('Street art unavailable',error);artWarning='Street art unavailable. Map view is ready.';}
+  $('#camera-toggle').hidden=!streetView;
+  $('#night').onchange=draw;
   $('#camera-toggle').onclick=()=>{streetMode=!streetMode;draw();};
   status(artWarning);
   let saved;

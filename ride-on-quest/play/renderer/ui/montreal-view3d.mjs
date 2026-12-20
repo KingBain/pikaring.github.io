@@ -14,6 +14,7 @@ const fragmentShader = `
   varying vec3 point, slope;
   uniform sampler2D shore, routes;
   uniform float relief;
+  uniform bool night;
   void main() {
     vec2 p = point.xz;
     float h = point.y / relief;
@@ -32,7 +33,9 @@ const fragmentShader = `
     float ripple = sin(.08*p.y + 2.*sin(.018*p.x + .03*p.y));
     vec3 river = vec3(.075,.46,.58) + .027 * ripple;
     vec4 ink = texture2D(routes, p / 6000.);
-    gl_FragColor = vec4(mix(mix(land,river,wet), ink.rgb, ink.a),1.);
+    vec3 ground = mix(land,river,wet);
+    if (night) ground *= vec3(.22,.3,.46);
+    gl_FragColor = vec4(mix(ground, ink.rgb, ink.a),1.);
   }`;
 
 export async function createTerrain(T, canvas) {
@@ -64,7 +67,7 @@ export async function createTerrain(T, canvas) {
   geometry.setAttribute('position', new T.BufferAttribute(vertices, 3));
   const material = new T.ShaderMaterial({
     vertexShader, fragmentShader, extensions: {derivatives: true},
-    uniforms: {routes: {value: overlay.texture}, shore: {value: shore}, relief: {value: relief}}
+    uniforms: {night:{value:false}, routes: {value: overlay.texture}, shore: {value: shore}, relief: {value: relief}}
   });
   scene.add(new T.Mesh(geometry, material));
 
@@ -102,7 +105,7 @@ export async function createTerrain(T, canvas) {
   }
 
   let previous = '';
-  function draw({x, z, yaw, pitch, zoom, visible}) {
+  function draw({x, z, yaw, pitch, zoom, visible, night=false}) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const scale = Math.max(9600 / w, (h < 550 ? 9300 : 8500) / h) / zoom;
     overlay.paint(scale, visible);
@@ -122,7 +125,8 @@ export async function createTerrain(T, canvas) {
     const radius = 13000 * Math.cos(pitch);
     camera.position.set(x + radius * Math.sin(yaw), y + 13000 * Math.sin(pitch), z + radius * Math.cos(yaw));
     camera.lookAt(x, y, z);
-    updateLandmarks(x,z);
+    material.uniforms.night.value=night;
+    updateLandmarks(x,z,undefined,night);
     renderer.render(scene, camera);
     return {
       scale, near: levels.filter(Boolean).length,

@@ -4,7 +4,7 @@ const stone=0x968d80, trim=0xd7c8aa, slate=0x354553, shadow=0x263344;
 const silver=0xb9ccd1, ivory=0xfff4d8, gold=0xe2a148, glass=0x216580;
 const tau=Math.PI*2;
 
-function batch(T) {
+export function batch(T) {
   const positions=[],colors=[],indices=[];
   function part(g,color,x,y,z,roll=0,yaw=0) {
     g.rotateZ(roll).rotateY(yaw).translate(x,y,z);

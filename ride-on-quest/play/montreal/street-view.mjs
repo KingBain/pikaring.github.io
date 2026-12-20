@@ -2,7 +2,7 @@ import {registry,shoreMask,mountLandmarks} from './landmarks.mjs';
 import {populate,groundAt,chunkGeometry} from './streets.mjs';
 import {readFootprint} from './footprint-mesh.mjs';
 
-export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(shore)}) {
+export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(shore)},courseId='old-port') {
   const required=async name=>{const r=await fetch(new URL('buildings/'+name,import.meta.url));if(!r.ok)throw Error('Missing footprint asset');return r;};
   const fixed=await (await required('footprint.json')).json();
   const footprint=readFootprint(T,await (await required(fixed.glb)).arrayBuffer());
@@ -19,7 +19,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
   renderer.outputEncoding=T.sRGBEncoding;
   const scene=new T.Scene();scene.background=new T.Color('#b8ccc6');scene.fog=new T.Fog('#b8ccc6',140,250);
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
-  scene.add(new T.HemisphereLight('#fff7df','#617c70',.9));
+  const ambient=new T.HemisphereLight('#fff7df','#617c70',.9);scene.add(ambient);
   const sun=new T.DirectionalLight('#fff1d1',.8);sun.position.set(-30,60,-35);scene.add(sun);
   const camera=new T.PerspectiveCamera(68,1,.1,260);
   const reference=new T.Mesh(footprint.geometry,new T.MeshLambertMaterial({color:'#dfd5b8'}));
@@ -28,15 +28,21 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=2048;
   const roadContext=roadCanvas.getContext('2d');
   const roadTexture=new T.CanvasTexture(roadCanvas);roadTexture.flipY=false;roadTexture.minFilter=T.LinearFilter;roadTexture.generateMipmaps=false;
-  const groundMaterial=new T.ShaderMaterial({uniforms:{shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
-    vertexShader:`varying vec2 p; varying vec3 norm; varying float depth;
-      void main(){p=position.xz;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:`uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth;
+  const groundMaterial=new T.ShaderMaterial({uniforms:{night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
+    vertexShader:`varying vec2 p; varying vec3 norm; varying float depth,vHeight;
+      void main(){p=position.xz;vHeight=position.y;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
       void main(){float wet=texture2D(shore,(p/3.+.5)/2001.).r;
       float light=.83+.17*dot(normalize(norm),normalize(vec3(-.4,1.,-.4)));
       vec3 color=mix(vec3(.79,.76,.65)*light,vec3(.20,.49,.52),wet);
+      color=mix(color,vec3(.27,.42,.27)*light,smoothstep(65.,120.,vHeight));
       vec4 ink=texture2D(roads,(p-origin)/extent);color=mix(color,ink.rgb,ink.a);
-      gl_FragColor=vec4(mix(color,vec3(.72,.80,.77),smoothstep(140.,250.,depth)),1.);}`});
+      if(night) {
+        color*=vec3(.23,.32,.49);
+        if(ink.a>.5)color+=vec3(.07,.08,.09)+vec3(.55,.32,.09)*smoothstep(.06,.16,ink.r-ink.g);
+      }
+      vec3 sky=night?vec3(.055,.106,.21):vec3(.72,.80,.77);
+      gl_FragColor=vec4(mix(color,sky,smoothstep(140.,250.,depth)),1.);}`});
   let patch,patchKey='';
   function groundPatch(x,z) {
     const c=Math.floor(x/100)*4,r=Math.floor(z/100)*4,key=c+':'+r;
@@ -56,7 +62,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
     roadContext.clearRect(0,0,2048,2048);roadContext.save();roadContext.scale(2,2);roadContext.translate(-ox,-oz);
     roadContext.lineJoin=roadContext.lineCap='round';
     // Paint unions in layers so junction curbs never cover crossing pavement.
-    const course=new Set(graph.courses.find(c=>c.id==='old-port').roads);
+    const course=new Set(graph.courses.find(c=>c.id===courseId).roads);
     for(const [width,color,routeOnly] of [[11.6,'#dcd2b8',false],[7.2,'#718279',false],[.6,'#d5a46a',true]]) {
       roadContext.strokeStyle=color;roadContext.lineWidth=width;
       for(const e of graph.roads.edges) {
@@ -67,7 +73,14 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
     roadContext.restore();roadTexture.needsUpdate=true;
   }
   const cache=new Map();let switches=0;
-  function draw({x,z,dx,dz}) {
+  function draw({x,z,dx,dz,night=false}) {
+    if(groundMaterial.uniforms.night.value!==night) {
+      groundMaterial.uniforms.night.value=night;
+      scene.background.set(night?'#0e1b36':'#b8ccc6');
+      scene.fog.color.copy(scene.background);
+      ambient.intensity=night?.21:.9;
+      sun.intensity=night?.09:.8;
+    }
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(1500000/(w*h)));
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(Math.floor(w*ratio),Math.floor(h*ratio),false);
@@ -89,7 +102,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
         scene.add(item.mesh);cache.set(key,item);
       }
     }
-    updateLandmarks(x,z);
+    updateLandmarks(x,z,undefined,night);
     renderer.render(scene,camera);
     Object.assign(canvas.dataset,{ready:'true',buildings:String(population.buildings.length),chunks:String(cache.size),
       triangles:String(renderer.info.render.triangles),drawCalls:String(renderer.info.render.calls),lodSwitches:String(switches)});

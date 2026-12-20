@@ -1,0 +1,9 @@
+name: ride-geo
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13.5
+  - gdal=3.10.3
+  - proj=9.6.0
+  - geos=3.13.1

@@ -30,9 +30,9 @@
       "resources": [
         "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/IMAGERIE/Produits_derives_LiDAR/Produit_derive_lidar/03-Telechargement/URL_Lidar.geojson"
       ],
-      "status": "sampled",
-      "evidence": "Two 1 m Float32 MNT sheets meet at 45.5 N. Both report NAD83(CSRS) / MTM zone 8. Inspection used partial TIFF reads, not complete downloads.",
-      "beforeImport": "Verify full file sizes and hashes, acquisition metadata, vertical datum and tile seam. Mask each raster’s own NoData before resampling. Use no elevation-derived water classification.",
+      "status": "verified-pilot",
+      "evidence": "Full-resolution 1 m MNT sheets meet at 45.5 N. Both are NAD83(CSRS) / MTM zone 8 (EPSG:2950). The MRNF catalogue specifies CGVD28 (EPSG:5713, HTv2.0, epoch 1997) for MNT heights. SHA-256 values are local pins for the reviewed files.",
+      "beforeImport": "Read native NoData before clipping. Check the seam and gaps before terrain generation. Never classify water from elevation alone.",
       "indexSha256": "10e657cd1bba00112df2d595c58f3d50f3e074683123f1bc2282a75c90ec7240",
       "tiles": [
         {
@@ -45,7 +45,8 @@
               45.499,
               13.66
             ]
-          ]
+          ],
+          "sha256": "50127d4a385925a784fab7acc526745441618d13197dd859080c709a54bf6523"
         },
         {
           "sheet": "31H12SE",
@@ -67,9 +68,18 @@
               45.504,
               195.391
             ]
-          ]
+          ],
+          "sha256": "d32b576e81aa86c03751edc5edcab823a86e94ab04819033ae28ecc2bbc47824"
         }
-      ]
+      ],
+      "acquisitionIndex": {
+        "url": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/IMAGERIE/Produits_derives_LiDAR/Metadonnees.zip",
+        "sha256": "910e871b6baabad53eba2982c378738d145f54810b1fcc8ab370ce271d9fb7be",
+        "pilotIntersections": [
+          "2015 Ville de Montréal",
+          "2018 Ministère de l’Environnement et de la Lutte contre les changements climatiques"
+        ]
+      }
     },
     {
       "id": "streets",

@@ -58,3 +58,13 @@ Open [the pilot PIN](https://kingbain.github.io/ride-on-quest/#montreal) or appe
 3. On a Bluetooth-capable browser, connect a bike before starting. Check power, loss of signal, pause and resume. The pilot assumes an 85 kg combined mass. Compatible trainers receive grade requests. A bike with manual resistance supplies power only.
 
 Run `node --test tests/old-port.test.mjs` to exercise the full loop in both directions with simulated power, including restoration on every road. This does not test hardware.
+
+## Mount Royal round trip
+
+From the same Montréal PIN entry, select **Ride Mount Royal**. The pilot reads bike telemetry and displays manual resistance cues. It skips the FTMS control point and FE-C transmit channel. Start a demo without a bike for a simulated 150 W ride.
+
+1. Follow the purple route from the waterfront. Watch the grade and accumulated ascent on Voie Camillien-Houde.
+2. At 9.10 km the ride pauses at the lookout. Reload and choose **Start descent**. Confirm the return follows the same roads in reverse, including uphill sections. The lookout is a game stop at the end of the mapped Chemin Olmsted segment.
+3. Pause and reload on the return. Complete 18.20 km with 295.5 m of ascent. Confirm the finish clears only the mountain checkpoint.
+
+Run `node --test tests/mount-royal.test.mjs` for the full simulated ride and Bluetooth mocks. To compare terrain, use the offline 1 m mosaic and the sampling functions in `tools/geo/profiles.py`. Compare each edge's unfiltered heights against `profileCm / 100` before reversing the course for the return.

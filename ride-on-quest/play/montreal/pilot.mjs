@@ -2,7 +2,9 @@ import {createTerrain} from '../renderer/ui/montreal-view3d.mjs';
 import {circuit} from './circuit.mjs';
 
 const $ = selector => document.querySelector(selector);
-const key = 'roq.montreal.old-port.v1';
+const mountain = new URLSearchParams(location.search).get('course') === 'mount-royal';
+const courseId = mountain ? 'mount-royal' : 'old-port';
+const key = 'roq.montreal.' + courseId + '.v1';
 const trainer = RQ.trainer;
 const km = m => (m/1000).toFixed(2);
 const status = message => { $('#status').textContent = message; };
@@ -17,12 +19,21 @@ function save() {
 }
 
 function setup(saved) {
-  lap = circuit(view.graph, saved?.side ?? $('#side').value, RQ, saved);
+  if (saved && saved.course !== courseId) throw Error('Wrong course');
+  lap = circuit(view.graph, mountain ? 'out-back' : saved?.side ?? $('#side').value, RQ, saved);
   $('#side').value = lap.side;
   $('#side').disabled = !!saved;
   $('#reset').hidden = !saved;
-  $('#summary').textContent = km(lap.length) + ' km · ' + Math.round(lap.ascent) + ' m ascent';
+  $('#summary').textContent = km(lap.length) + ' km · ' + (mountain ? lap.ascent.toFixed(1) : Math.round(lap.ascent)) + ' m ascent';
   $('#route').textContent = ['Waterfront', ...lap.places.map(p => p.name), 'Waterfront'].join(' → ');
+  if (mountain) {
+    document.title = 'Mount Royal · Ride on Quest';
+    $('small').textContent = 'MONTRÉAL / MANUAL RESISTANCE';
+    $('h1').textContent = 'Mount Royal';
+    $('#setup label').hidden = true;
+    $('#route').textContent = 'Waterfront → lookout (' + km(lap.summit.at) + ' km, +' +
+      Math.round(lap.summit.ascent) + ' m) → waterfront';
+  }
   $('#places').replaceChildren();
   for (const place of lap.places) {
     const label = document.createElement('div');
@@ -38,10 +49,17 @@ function setup(saved) {
 
 function controls() {
   const resume = lap.ride.ridden > 0;
+  const lookout = mountain && lap.ride.ridden === lap.summit.at;
+  if (mountain && lap.ride.ridden >= lap.summit.at) {
+    $('h1').textContent = lookout ? 'Lookout reached' : 'Waterfront return';
+    $('#route').textContent = km(lap.length-lap.ride.ridden) + ' km to the waterfront · ' +
+      Math.round(lap.climbed()) + ' m climbed';
+  }
   $('#connect').textContent = bike() ? 'Bike connected' : 'Connect bike';
   $('#connect').disabled = bike();
   $('#start').textContent = (resume ? 'Resume' : 'Start') + (bike() ? ' ride' : ' demo') +
     (resume ? ' · ' + km(lap.ride.ridden) + ' km' : '');
+  if (lookout) $('#start').textContent = bike() ? 'Start descent' : 'Start descent · demo';
 }
 
 function draw() {
@@ -50,10 +68,11 @@ function draw() {
   const a = road.grid[info.i], b = road.grid[info.i+1];
   const pos = axis => (a[axis] + (b[axis]-a[axis])*info.t)*ride.net.cell;
   const scale = Math.max(9600/innerWidth, (innerHeight<550?9300:8500)/innerHeight);
-  const overview = Math.max(2700/innerHeight, 1200/innerWidth);
+  const overview = mountain ? Math.max(3700/innerHeight, 4250/(innerWidth >= 700 ? innerWidth-375 : innerWidth))
+    : Math.max(2700/innerHeight, 1200/innerWidth);
   const camera = running ? {x:pos(1), z:pos(0), zoom:scale/1.5}
-    : {x:4520 - (innerWidth >= 700 ? 190*overview : 0), z:3800, zoom:scale/overview};
-  const frame = view.draw({...camera, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === 'old-port')});
+    : {x:Math.max(0, (mountain ? 3070 : 4520) - (innerWidth >= 700 ? 190*overview : 0)), z:mountain ? 2250 : 3800, zoom:scale/overview};
+  const frame = view.draw({...camera, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
   $('#rider').hidden = !running;
   $('#rider').style.transform = 'rotate(' + Math.atan2(ride.dir*(b[1]-a[1]),ride.dir*(a[0]-b[0])) + 'rad)';
   const g = view.graph.grid;
@@ -68,8 +87,16 @@ function draw() {
   $('#checkpoint').textContent = place?.name ?? '';
   if (place) place.label.hidden = true;
   $('#cue').textContent = cue.action + ' · ' + Math.ceil(cue.at-ride.ridden) + ' m · ' + cue.name;
-  $('#stats').textContent = km(ride.ridden)+' / '+km(length)+' km  ·  '+(speed*3.6).toFixed(1)+' km/h  ·  '+
-    (info.grade*100).toFixed(1)+'%  ·  '+Math.round(info.ele)+' m elevation';
+  if (mountain) {
+    const grade = info.grade * 100;
+    const hint = grade >= 3 ? 'Uphill · higher resistance' : grade <= -2 ? 'Downhill · ease resistance' : 'Steady';
+    $('#stats').textContent = km(ride.ridden)+' / '+km(length)+' km · '+Math.round(lap.climbed())+
+      ' m climbed · '+(speed*3.6).toFixed(1)+' km/h';
+    $('#slope').textContent = (grade > 0 ? '+' : '') + grade.toFixed(1) + '% · ' + hint;
+  } else {
+    $('#stats').textContent = km(ride.ridden)+' / '+km(length)+' km  ·  '+(speed*3.6).toFixed(1)+' km/h  ·  '+
+      (info.grade*100).toFixed(1)+'%  ·  '+Math.round(info.ele)+' m elevation';
+  }
   $('progress').value = ride.ridden;
 }
 
@@ -78,7 +105,7 @@ function pause() {
   running = false;
   cancelAnimationFrame(frameId);
   status('');
-  trainer.setGrade(0);
+  if (!mountain) trainer.setGrade(0);
   trainer.tick(performance.now());
   save();
   speed = 0;
@@ -88,7 +115,7 @@ function pause() {
   $('#reset').hidden = lap.ride.done;
   controls();
   if (lap.ride.done) {
-    $('h1').textContent = 'Loop complete';
+    $('h1').textContent = mountain ? 'Ride complete' : 'Loop complete';
     $('#route').textContent = 'Waterfront finish · ' + Math.floor(lap.ride.clock/60) + ' min ' +
       Math.floor(lap.ride.clock%60) + ' s';
     $('#setup').hidden = true;
@@ -114,11 +141,11 @@ function tick(now) {
   const power = useBike ? trainer.state.power : 150;
   status((useBike ? 'Bike' : 'Demo') + ' · ' + Math.round(power) + ' W');
   const grade = RQ.ride.info(lap.ride).grade;
-  if (useBike) trainer.setGrade(grade);
+  if (useBike && !mountain) trainer.setGrade(grade);
   while (dt > 0 && !lap.ride.done) {
     const step = Math.min(.05, dt);
     speed = RQ.phys.physStep(speed, power, grade, 85, step);
-    lap.advance(step, speed);
+    if (lap.advance(step, speed) === 'lookout') return pause();
     dt -= step;
   }
   if (lap.ride.done) return pause();
@@ -149,13 +176,13 @@ try {
   $('#connect').onclick = async () => {
     if (!navigator.bluetooth) return status('Bluetooth unavailable. Try demo mode.');
     $('#connect').disabled = $('#start').disabled = true;
-    await trainer.connect();
-    status(bike() ? 'Bike ready · slope control if supported' : 'Bike connection cancelled or failed.');
+    await trainer.connect(null, {readOnly:mountain});
+    status(bike() ? (mountain ? 'Bike ready · manual resistance' : 'Bike ready · slope control if supported') : 'Bike connection cancelled or failed.');
     $('#start').disabled = false;
     controls();
   };
   $('#reset').onclick = () => {
-    if (confirm('Discard this loop and return to the waterfront?')) {
+    if (confirm('Discard this ride and return to the waterfront?')) {
       setup();
       save();
     }
@@ -176,5 +203,5 @@ try {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 } catch (err) {
   console.error(err);
-  status('Could not load the loop. Check WebGL and reload.');
+  status('Could not load the ride. Check WebGL and reload.');
 }

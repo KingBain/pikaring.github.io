@@ -192,7 +192,7 @@
   }
   const stopScan = () => { if (scanCut) scanCut(); };   // 探している途中でやめる（scan はすぐに終わる）
 
-  async function connect(want = null) {   // want：つなぐ機器の id（「つなぐ」の窓で選んだもの）。無ければ選ぶ窓を出す
+  async function connect(want = null, {readOnly = false} = {}) {   // want：つなぐ機器の id（「つなぐ」の窓で選んだもの）。無ければ選ぶ窓を出す
     if (!navigator.bluetooth) { setConn(t('tr.noBluetooth'), 'ng'); return; }
     // つながっている間に「つなぐ」をもう一度押して、選ぶ窓を閉じた・つなげなかったときは、つながっている知らせのまま
     // （2026-11-10 試走：iPhone の縦で心拍ベルトのボタンが見えず「つなぐ」を押し直すと「つなげませんでした」になり、横にすると、つながっているのにその知らせが見えた）
@@ -215,9 +215,9 @@
         ftmsCP = null; fecSend = null; S.canLoad = false;
         if (S.src !== 'ble') return;   // つながずに試すへ切り替えたときは、そのまま
         S.src = 'none'; tr.power = 0; tr.cad = 0; mix(); setConn(t('tr.reconnecting'), 'ng');
-        reconnect('trainer', () => openTrainer(dev), () => setConn(t('tr.lost'), 'ng'));
+        reconnect('trainer', () => openTrainer(dev, readOnly), () => setConn(t('tr.lost'), 'ng'));
       });
-      await openTrainer(dev);
+      await openTrainer(dev, readOnly);
     } catch (e) {
       if (wasDev && still()) { setConn(was.msg, was.cls); return; }
       if (P.cancelled(e)) { setConn(t('tr.cancelled')); return; }   // 窓を閉じただけ（売る前の見直し B6）
@@ -225,7 +225,7 @@
     }
   }
   // トレーナーを開く（最初につなぐときと、切れてつなぎ直すとき）
-  async function openTrainer(dev) {
+  async function openTrainer(dev, readOnly) {
     setConn(t('tr.connecting', { what: dev.name || '' }));
     const { g, svs } = await gattOpen(dev); gatt = g;
     const has = u => svs.includes(BluetoothUUID.getService(u));
@@ -238,7 +238,7 @@
       S.proto = 'FTMS';
       // 負荷の口（Control Point）。どこで失敗したかを残し、口さえ開ければ負荷は送ってみる（制御権は送るときに取り直す）
       let cp = null;
-      try { cp = await T(sv.getCharacteristic(U.CP), 5000, t('tr.cpOpen')); }
+      if (!readOnly) try { cp = await T(sv.getCharacteristic(U.CP), 5000, t('tr.cpOpen')); }
       catch (e) { S.loadNote = t('tr.noCp', { msg: e.message }); console.warn(e); }
       if (cp) {
         listen(cp, e => {
@@ -276,7 +276,7 @@
       const sv = await T(g.getPrimaryService(U.TFEC), 6000, t('tr.open', { nm: 'Tacx FE-C' })), rx = await T(sv.getCharacteristic(U.TFEC_RX), 6000, t('tr.fecRx'));
       listen(rx, e => { const r = P.parseFEC(e.target.value); if (r.power != null) tr.power = r.power; if (r.cad != null) tr.cad = r.cad; mix(); emit(); }, 'fec');
       await T(rx.startNotifications(), 8000, t('tr.fecNotify')); S.proto = 'Tacx FE-C';
-      try { const tx = await T(sv.getCharacteristic(U.TFEC_TX), 6000, t('tr.fecTx')); fecSend = pg => tx.writeValueWithoutResponse(P.fecFrame(pg, 5)); S.canLoad = true; } catch (e) {}
+      if (!readOnly) try { const tx = await T(sv.getCharacteristic(U.TFEC_TX), 6000, t('tr.fecTx')); fecSend = pg => tx.writeValueWithoutResponse(P.fecFrame(pg, 5)); S.canLoad = true; } catch (e) {}
     } else if (has(U.CPS)) {
       S.cal = { can: false, phase: 'idle', lo: 0, hi: 0, msg: '' };
       const parseCPM = P.makeCPMParser(() => performance.now());

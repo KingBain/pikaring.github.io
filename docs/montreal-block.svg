@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 610" width="1100" height="610" font-family="sans-serif" fill="#173d39">
+<title>Old Montréal · Footprints at Saint-Paul Est and Saint-Laurent</title>
+<defs>
+<clipPath id="plan"><rect x="0" y="0" width="260" height="270"/></clipPath>
+<path id="block" fill-rule="evenodd" d="M39.04 156.53L38.21 156.13L32.49 168.17L57.14 179.69L58.25 177.55L57.53 177.21L61.73 168.39L61.42 168.24L67.68 155.84L45.62 143.20L39.04 156.53ZM73.61 187.04L73.47 187.33L109.46 204.28L117.41 184.32L84.78 165.82L84.91 165.56L83.99 165.00L70.87 157.48L59.75 180.28L73.61 187.04ZM150.28 223.60L150.47 224.03L165.11 231.17L168.37 223.53L168.76 223.71L172.60 215.23L157.80 207.53L158.19 206.85L133.17 192.54L125.11 212.43L149.97 224.25L150.28 223.60ZM61.92 144.69L126.73 182.04L126.87 181.80L147.94 193.62L147.63 194.16L173.03 208.60L178.16 199.44L179.73 200.32L190.68 181.00L190.45 180.86L195.45 172.57L195.56 171.80L195.43 170.75L194.40 169.51L176.99 158.50L164.85 177.73L158.44 174.14L153.71 182.58L132.95 170.94L132.63 171.51L131.77 171.02L137.45 161.18L136.23 160.49L140.18 153.36L154.98 163.31L156.44 161.05L157.02 161.42L162.67 152.67L162.09 152.30L163.54 150.05L152.03 142.62L151.27 143.78L146.10 140.44L143.65 144.23L135.96 139.26L139.29 134.14L122.16 122.98L121.94 123.33L121.90 122.87L106.30 112.71L104.59 114.95L91.93 106.85L93.36 104.10L73.54 91.57L62.55 110.99L63.02 111.28L52.24 131.06L50.43 133.45L50.76 133.64L49.55 135.10L48.59 137.45L61.77 144.98L61.92 144.69ZM183.14 140.32L176.83 150.05L198.64 163.91L207.00 151.02L205.81 150.25L219.67 127.74L173.37 98.71L167.03 112.43L180.53 120.16L172.29 133.29L183.14 140.32ZM236.26 93.69L212.63 79.63L204.39 74.45L204.68 73.96L188.32 64.00L175.60 91.92L224.36 122.12L231.05 107.05L231.76 107.41L237.25 96.58L236.26 93.69ZM83.87 83.24L82.80 84.95L148.33 125.91L156.88 107.39L155.79 106.81L168.37 79.44L169.47 80.11L178.02 61.65L120.28 25.68L119.23 27.35L117.76 26.43L82.87 82.61L83.87 83.24ZM121.20 86.36L125.71 79.17L143.68 90.44L139.17 97.63L121.20 86.36ZM138.14 59.37L156.10 70.64L151.76 77.55L133.78 66.31L138.14 59.37Z"/>
+<path id="road" fill="none" stroke="#c14b29" stroke-width="2.6" d="M23.20 172.40L-56.80 313.80M114.00 218.20L23.20 172.40M165.90 243.80L114.00 218.20M177.90 214.80L202.60 170.80M165.90 243.80L177.90 214.80M202.60 170.80L226.90 128.40M226.90 128.40L244.00 93.30M244.00 93.30L268.10 24.40"/>
+</defs>
+<rect width="1100" height="610" fill="#f8f6ee"/>
+<text x="38" y="42" font-size="24" font-weight="bold">Old Montréal · Saint-Paul Est and Saint-Laurent</text>
+<text x="38" y="70" font-size="15">Seven footprints · two courtyards · 468 triangles</text>
+<g transform="translate(38 92) scale(1.73)" clip-path="url(#plan)">
+<rect width="260" height="270" fill="#e4eae1"/>
+<use xlink:href="#block" fill="#458075"/>
+<use xlink:href="#road"/>
+<g font-size="8" font-weight="bold">
+<text transform="translate(39 201) rotate(26.5)">Boulevard Saint-Laurent</text>
+<text transform="translate(211 186) rotate(-61)">Rue Saint-Paul Est</text>
+<text x="12" y="18">N ↑</text>
+<text x="14" y="251">50 m</text>
+<path d="M14 255v4h50v-4" fill="none" stroke="#173d39" stroke-width="2"/>
+</g></g>
+<text x="538" y="130" font-size="18" font-weight="bold">Height study · 12 m placeholder</text>
+<g transform="translate(523 181) scale(2.05 1.21)" clip-path="url(#plan)">
+<use xlink:href="#road"/>
+<use xlink:href="#block" y="0" fill="#376762"/>
+<use xlink:href="#block" y="-0.75" fill="#376762"/>
+<use xlink:href="#block" y="-1.5" fill="#376762"/>
+<use xlink:href="#block" y="-2.25" fill="#376762"/>
+<use xlink:href="#block" y="-3" fill="#376762"/>
+<use xlink:href="#block" y="-3.75" fill="#376762"/>
+<use xlink:href="#block" y="-4.5" fill="#376762"/>
+<use xlink:href="#block" y="-5.25" fill="#376762"/>
+<use xlink:href="#block" y="-6" fill="#376762"/>
+<use xlink:href="#block" y="-6.75" fill="#376762"/>
+<use xlink:href="#block" y="-7.5" fill="#376762"/>
+<use xlink:href="#block" y="-8.25" fill="#376762"/>
+<use xlink:href="#block" y="-9" fill="#376762"/>
+<use xlink:href="#block" y="-9.75" fill="#376762"/>
+<use xlink:href="#block" y="-10.5" fill="#376762"/>
+<use xlink:href="#block" y="-11.25" fill="#376762"/>
+<use xlink:href="#block" y="-12" fill="#376762"/>
+<use xlink:href="#block" y="-12.75" fill="#376762"/>
+<use xlink:href="#block" y="-13.5" fill="#376762"/>
+<use xlink:href="#block" y="-14.25" fill="#376762"/>
+<use xlink:href="#block" y="-15" fill="#376762"/>
+<use xlink:href="#block" y="-15.75" fill="#376762"/>
+<use xlink:href="#block" y="-16.5" fill="#376762"/>
+<use xlink:href="#block" y="-17.25" fill="#376762"/>
+<use xlink:href="#block" y="-18" fill="#84b4a0" stroke="#285853" stroke-width=".5"/>
+</g>
+<text x="538" y="530" font-size="16" fill="#a33b1e">Old Port route · nearest centreline 4.63 m away</text>
+<text x="38" y="590" font-size="13">Adapted from Québec MRNF, Référentiel québécois sur les bâtiments (Ville de Montréal) and AQréseau+ · CC BY 4.0 · 20 Dec 2026</text>
+</svg>

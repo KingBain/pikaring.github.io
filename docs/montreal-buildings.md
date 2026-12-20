@@ -55,3 +55,96 @@ sha256sum "$work/sample.f32"
 Two independent downloads yielded the same mesh SHA-256, `13cfc7f74dce0ffb5f055ccd078b8fe798e0d9231de4803ecfe3931026962823`.
 
 Derived from Gouvernement du Québec, MRNF, Référentiel québécois sur les bâtiments (Ville de Montréal), and [AQréseau+](https://www.donneesquebec.ca/recherche/dataset/adresses-quebec), accessed 20 December 2026 under CC BY 4.0. Selected, projected, simplified, extruded and illustrated for review. See [credits](../CREDITS.md).
+
+## Tiled building exporter (#33)
+
+`tools/geo/buildings.cjs` consumes the survey's `block.json` independently of WFS
+conversion. It writes glTF 2.0 binary tiles and `buildings.json` **outside the
+checkout**. It never edits the Pages artifact. Municipal CityGML and textures
+are not dependencies. Node 24 and the bundled Three.js are sufficient; no npm
+installation is needed.
+
+The source adapter must deliver unique integer source IDs, closed polygon rings,
+positive projected area, and local east/south metres. The existing adapter
+rejects invalid MRNF polygons and simplifies topology at 0.25 m. The exporter
+also rejects open, self-intersecting, touching or overlapping courtyard rings,
+invalid heights, duplicate IDs, missing terrain, and triangulation area mismatch.
+It fails the build rather than silently filling holes or repairing solids.
+Multipart source features currently need a reviewed stable part-ID adapter; the
+seven-building survey produces one polygon per ID.
+
+No verified roof heights are available in this sample. Register altitude fields
+are deliberately unused. Missing heights use 2–4 storeys: take the first 32 bits
+of SHA-256 of the decimal source ID, modulo 3, add 2, multiply by 3.2 m and add
+0.6 m. These are illustrative massing estimates, not surveyed dimensions or
+inferred actual floor counts. A future source adapter can supply a verified,
+finite `heightMetres` in (0, 300]. Every building records `heightEstimated` and
+`rooflineEstimated`; the current roofline is always an estimated flat roof.
+Measured roof geometry will require a new adapter and meshing implementation,
+while GLB remains the runtime format.
+
+Sample the packaged terrain bilinearly at each wall vertex. Wall bottoms extend
+0.25 m below that surface to hide small seams; a horizontal roof sits at the
+highest footprint vertex plus the selected height. Courtyard walls and open
+courtyard roofs remain present. This is alignment to the shipped 25 m terrain,
+not surveyed foundation height, pavement, or alignment to the full 1 m mosaic.
+
+Tiles use 250 m east/south cells selected by the outer ring's mean vertex
+position. Whole buildings stay in one tile. Positions are local to the tile;
+the glTF node translates them into the pilot's east/up/south frame in metres,
+with absolute CGVD28 Y. Each tile batches one material and one indexed primitive.
+Position/normal pairs share vertices; hard edges retain separate normals. No
+textures or external buffers are required. Metadata records source IDs, index
+ranges, heights and estimation flags, ground range, roof area, bounds, byte size,
+vertex/triangle counts, and SHA-256 for every tile. Input and terrain digests
+identify the exact build inputs. `buildings.json` carries source attribution;
+keep it alongside exported GLBs when distributing derived samples.
+
+From the repository root, after downloading and verifying the MRNF response as
+above, use the pinned Python executable (`/usr/bin/python3` in the Cloud setup):
+
+```sh
+/usr/bin/python3 -B -m tools.geo.block_survey "$work/footprints.json" > "$work/block.json"
+node tools/geo/buildings.cjs "$work/block.json" ride-on-quest/play/montreal/terrain.bin "$work/mesh-a"
+node tools/geo/buildings.cjs "$work/block.json" ride-on-quest/play/montreal/terrain.bin "$work/mesh-b"
+diff -r "$work/mesh-a" "$work/mesh-b"
+node --test tests/buildings.test.cjs
+```
+
+Review `buildings.json`: seven buildings, two courtyards, matching output hashes,
+finite ground ranges, and reported mesh sizes are the real-sample acceptance
+checks. Open the GLBs in an independent glTF viewer before runtime integration.
+Synthetic automated tests additionally inspect GLB headers, buffers and indices,
+roof triangle winding and uncovered courtyards, normals, metre orientation,
+sloping ground contact, batching, and rejection of invalid inputs. They do not
+substitute for the seven-building MRNF rebuild or mobile rendering measurements.
+
+Verified #33 sample (20 December 2026): the live MRNF response passed the
+survey's pinned sorted-geometry/property digest. Two independent CLI builds
+produced identical GLBs and manifests. Seven buildings retain both courtyards
+across three tiles: 468 triangles, 1,066 indexed position/normal vertices,
+36,300 total GLB bytes. Each tile uses one material and one primitive.
+
+| Tile | Triangles | Vertices | GLB bytes | SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| 4250-3250 | 36 | 86 | 3,804 | `136279b9382693127ac9cec9e2e0381f40cbcb67fdd925494dce2257d72762e0` |
+| 4500-3000 | 120 | 268 | 9,464 | `b05e553cc805598f205d5230c3d5af09b0a0a29bb3bc87032d5988c56a2b2162` |
+| 4500-3250 | 312 | 712 | 23,032 | `fa772ec9a85614b6ef5d3f4c7db13de2d68c4817be82ca2779fe9c01595481bc` |
+
+Khronos `gltf-validator` reported zero errors and warnings for every real tile.
+An independent OGR union of roof triangles matched each simplified footprint
+(including both holes in building 8559592), with outside and missing areas each
+below 0.001 m² per building from float32 rounding. The regression limit is
+0.01 m². Ground samples range from 16.4204 to 24.6304 m CGVD28 across the block.
+Every exported vertex retains its source east/south position within 0.1 mm;
+every bottom vertex matches packaged terrain minus 0.25 m and every roof vertex
+matches its declared roof height within 0.1 mm. Roof winding faces upward.
+
+The attributed [seven-building fixture](../tests/fixtures/montreal-buildings.json)
+retains the projected/simplified MRNF inputs for offline regression tests.
+`tests/buildings.test.cjs` checks the real mesh counts, repeatability, orientation,
+metadata and ground contact. `tests/test_buildings.py` independently compares
+roof polygon unions using OGR and runs the CLI twice. The full checks passed:
+65 JavaScript tests, 19 Python tests, and map schema/asset/attribution checks.
+No generated building assets are shipped in Pages. Visual viewer review,
+mobile performance, façade detail and measured rooflines remain follow-up work.

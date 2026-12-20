@@ -370,3 +370,29 @@ html { background: #000; }
     #stage:has(.turn:not([hidden])) .hud-note { bottom: calc(4% + 69cqw); }
   }
 }
+
+/* Follow the visible viewport as Android browser bars and fullscreen change. */
+@supports (height: 100dvh) {
+  body { height: 100dvh; }
+  .modal .box { max-height: 92dvh; }
+}
+.fullscreen-toggle { flex: none; min-height: 44px; }
+
+/* The trial has no FTP stepper. Use that space and size the right column
+   against the playable area left after the browser and game toolbars. */
+@media (orientation: landscape) and (min-width: 601px) {
+  @container (max-height: 340px) {
+    #stage:has(.trial-panel) .hud-col.left { top: 2%; bottom: 2%; justify-content: space-evenly; }
+    #stage:has(.trial-panel) .hud-col.right { top: 28%; bottom: 28%; justify-content: center; }
+    #stage:has(.trial-panel) .hud-col { gap: 1cqh; line-height: 1.1; }
+    #stage:has(.trial-panel) .hud-item .v b { font-size: clamp(14px, 8cqh, 22px); line-height: 1; }
+    #stage:has(.trial-panel) .minimap { top: 2%; width: 30cqh; height: 25cqh; }
+    #stage:has(.trial-panel) .hud-speed { bottom: 2%; width: 25cqh; height: 25cqh; }
+    #stage:has(.trial-panel) .hud-speed b { font-size: 8cqh; }
+    .trial-panel .giveup { grid-column: 3; grid-row: 1 / 3; margin: 0; }
+    .trial-panel { top: 2%; display: grid; grid-template-columns: auto auto; column-gap: 2cqh; }
+    .trial-panel .target { grid-column: 1; grid-row: 1 / 3; }
+    .trial:not(.done) .talk { line-height: 1.1; bottom: 2%; }
+    .trial:not(.done) .talk .text { min-height: 0; line-height: 1.3; }
+  }
+}

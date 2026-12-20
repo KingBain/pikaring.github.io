@@ -20,7 +20,7 @@ test('street and distant geometry are deterministic, indexed and share a bounded
   for(const [name,attr] of Object.entries(near.attributes)) assert.deepEqual(attr.array,repeat.attributes[name].array);
   assert.deepEqual(near.index.array,repeat.index.array);
   assert.equal(geometryCost(near).triangles,5360);
-  assert.equal(geometryCost(far).triangles,1096);
+  assert.equal(geometryCost(far).triangles,536);
   assert.ok(geometryCost(far).bytes<geometryCost(near).bytes*.25);
   assert.equal(near.boundingBox.max.y,far.boundingBox.max.y,'retain primary roof profile');
   assert.equal(atlas.rgbaBytes,524288);assert.equal(Object.keys(palette).length,atlas.cells);

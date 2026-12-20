@@ -1,3 +1,4 @@
+import {batch} from '../assets/landmark/architecture.mjs';
 import {registry,shoreMask,mountLandmarks} from './landmarks.mjs';
 import {populate,chunkGeometry} from './streets.mjs';
 import {readFootprint} from './footprint-mesh.mjs';
@@ -17,6 +18,32 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
   return {graph,grid,shore,footprint,landmarks,population,groups,atlas};
 }
 
+// A compressed downtown backdrop west of the quay, in world metres.
+// Vary the roofline with stepped crowns and a cross-shaped office tower.
+// These shapes sit beyond local fog and draw together behind the street.
+export function downtown(T) {
+  const {box,finish}=batch(T);
+  const blue=0x7796a8,stone=0xb9b6ab,slate=0x627b92;
+  for(const [x,z,w,h,color,cross=false] of [
+    [3370,2730,68,82,blue],[3250,2840,84,122,stone],[3460,2940,54,78,slate],
+    [3190,3060,90,148,blue],[3320,3180,68,115,slate],[3510,3260,85,89,stone],
+    [3130,3350,82,174,slate],[3380,3410,66,125,blue],[3490,3500,74,94,stone],
+    [3250,3600,95,171,stone,true],[3410,3710,64,133,blue],[3140,3800,88,152,slate],
+    [3480,3890,85,97,blue],[3340,4010,77,113,stone],[3430,4140,64,76,slate]
+  ]) {
+    box(color,w,h+40,cross?32:w,x,h/2-20,z);
+    if(cross)box(color,32,h+40,w,x,h/2-20,z);
+    else {
+      box(color,w*.72,12,w*.72,x,h+6,z);
+      if(h>140)box(color,w*.44,15,w*.44,x,h+19,z);
+    }
+  }
+  const mesh=finish();
+  mesh.name='downtown';
+  mesh.material.fog=false;
+  return mesh;
+}
+
 export function mountStreet(T,parent,assets,courseId='old-port') {
   const {graph,grid,shore,footprint,landmarks,groups}=assets;
   const scene=new T.Group();
@@ -24,6 +51,8 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
   const atlas=assets.atlas.clone();
   atlas.encoding=T.sRGBEncoding;atlas.magFilter=T.NearestFilter;atlas.minFilter=T.NearestFilter;atlas.generateMipmaps=false;
   const material=new T.MeshLambertMaterial({map:atlas});
+  const horizon=downtown(T);
+  scene.add(horizon);
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
   const reference=new T.Mesh(footprint.geometry.clone(),new T.MeshLambertMaterial({color:'#dfd5b8'}));
   reference.position.fromArray(footprint.translation);scene.add(reference);
@@ -77,6 +106,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
   }
   const cache=new Map();let switches=0;
   function update(x,z,night=false) {
+    horizon.material.color.setScalar(night ? .19 : 1);
     groundMaterial.uniforms.night.value=night;
     groundPatch(x,z);
     for(const [key,buildings] of groups) {

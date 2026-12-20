@@ -106,7 +106,9 @@ export function createKit(T) {
     for(let f=0;f<floors;f++) for(let i=0;i<b.bays;i++) {
       const dx=x+(i+.5)*w/b.bays, y=4.9+f*3.2;
       if(!low) box(1.4,2.3,.2,dx,y,-.18,'trim');
-      box(1.05,1.85,.12,dx,y,-.32,'glass');
+      // Distant windows only need their street-facing surface.
+      if(low) add(new T.PlaneGeometry(1.05,1.85).rotateY(Math.PI),'glass',dx,y,-.38);
+      else box(1.05,1.85,.12,dx,y,-.32,'glass');
       if(!low) {
         box(1.6,.14,.4,dx,y-1.15,-.3,'trim');
         if(b.windowStyle==='cross') box(1.05,.08,.08,dx,y,-.42,'trim');

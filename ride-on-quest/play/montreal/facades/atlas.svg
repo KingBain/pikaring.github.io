@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+<title>Original Ride on Quest Montréal façade palette and texture atlas</title>
+<desc>Eight 128-pixel cells: limestone, brick, glass, timber, copper, slate, ochre, pale trim. Drawn for issue 34; no photography or imported artwork.</desc>
+<!-- Shared swatches: ivory #dfd5b8, mortar #c7b997, brick #a85940,
+     ink #283d42, timber #614838, copper #548c80, slate #43515a, ochre #bd6a39 -->
+<path fill="#dfd5b8" d="M0 0h128v128H0z"/>
+<g fill="none" stroke="#c7b997" stroke-width="2"><path d="M0 32h128M0 64h128M0 96h128M64 0v32M32 32v32M96 32v32M64 64v32M32 96v32M96 96v32"/></g>
+<path fill="#a85940" d="M128 0h128v128H128z"/>
+<g stroke="#d08c65" fill="none" stroke-width="2"><path d="M128 16h128m-128 16h128m-128 16h128m-128 16h128m-128 16h128m-128 16h128m-128 16h128M160 0v16m32-16v16m32-16v16M144 16v16m32-16v16m32-16v16m32-16v16M160 32v16m32-16v16m32-16v16M144 48v16m32-16v16m32-16v16m32-16v16M160 64v16m32-16v16m32-16v16M144 80v16m32-16v16m32-16v16m32-16v16M160 96v16m32-16v16m32-16v16M144 112v16m32-16v16m32-16v16m32-16v16"/></g>
+<path fill="#283d42" d="M256 0h128v128H256z"/>
+<path fill="#52717a" d="M270 14h38v100h-38zM320 14h10v100h-10zM342 14h28v100h-28z"/>
+<path fill="#614838" d="M384 0h128v128H384z"/>
+<path stroke="#806143" stroke-width="3" d="M400 0v128M432 0v128M464 0v128M496 0v128"/>
+<path fill="#548c80" d="M0 128h128v128H0z"/>
+<path stroke="#37695f" stroke-width="3" d="M20 128v128M64 128v128M108 128v128"/>
+<path fill="#43515a" d="M128 128h128v128H128z"/>
+<path stroke="#52646a" stroke-width="2" d="M128 160h128M128 192h128M128 224h128"/>
+<path fill="#bd6a39" d="M256 128h128v128H256z"/>
+<path fill="#e9dfc4" d="M384 128h128v128H384z"/>
+</svg>

@@ -105,3 +105,13 @@ The preview applies relief shading, contours, illustrative vegetation colours an
 Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts. [Adresses Québec – AQréseau+](https://www.donneesquebec.ca/recherche/dataset/adresses-quebec), layers 85 and 97 (AQ20260701) and 16 (AQ20260501), retrieved 20 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected and reprojected road and Route verte segments, shared common links, ordered game routes and styled the overlay. These game directions do not establish cycling access, legal travel direction or seasonal availability.
 
 Avertissement : Le diffuseur ne peut garantir l’exactitude, la précision ou l’intégralité des données ni ne peut être tenu responsable des conclusions qui découlent de leur utilisation. Ces données n’ont aucune valeur légale.
+
+
+## Original Montréal façade study (#34)
+
+The procedural façade geometry and `montreal/facades/atlas.svg` are original
+work authored for Ride on Quest in 2026. They contain no imported photography,
+municipal building textures, architectural models or logos. The standalone
+preview uses the bundled Three.js r149 under its existing
+[MIT licence](renderer/vendor/three.LICENSE). These illustrative buildings do
+not reconstruct real properties or represent surveyed building dimensions.

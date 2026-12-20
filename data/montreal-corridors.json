@@ -25,6 +25,13 @@
     4888.4,
     2764
   ],
+  "gradeSeparations": [
+    {
+      "edges": ["aq-16-22907", "aq-16-23103"],
+      "approachMetres": [180, 225],
+      "note": "Berri corridor underpass estimate. Interpolate the lower cycling alignment between approaches instead of climbing the crossing deck."
+    }
+  ],
   "courses": {
     "old-port": [
       12368,

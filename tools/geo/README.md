@@ -79,7 +79,7 @@ Expect about 195.391 m at this Mount Royal point. The two runs should print or c
 
 The 6 km square starts at easting 296000.5 and northing 5044000.5 in EPSG:2950. Rows increase southward and columns eastward. See `terrain.json` for SHA-256 digests, grid coordinates, versions, sources and control heights. The manifest includes the following outputs.
 
-- `profiles.tif` retains float32 bare-earth metres in CGVD28 for later road work. The 1 m mosaic includes 12 extra samples on each side. GDAL honours both source NoData values and prefers valid 31H12SE data at overlaps. Interpolate voids within 10 m and fail on unresolved gaps. The initial build needed no interpolation.
+- `profiles.tif` retains float32 bare-earth metres in CGVD28 for road profiles. The 1 m mosaic includes 12 extra samples on each side. GDAL honours both source NoData values and prefers valid 31H12SE data at overlaps. Interpolate voids within 10 m and fail on unresolved gaps. The initial build needed no interpolation.
 - `water.tif` is the aligned 1 m GRHQ mask. Each near vertex takes its centre water bit and averages only pixels of the same class in its 25 × 25 m window. This limits shoreline blending. A narrow channel may miss the coarse vertices. Use the finer mask for detailed banks.
 - `<spacing>-<row>-<column>.bin` spans 1 km. Tile indices run from 0 through 5. Each tile contains 41 × 41 vertices at 25 m or 11 × 11 at 100 m, including all four edges. For N vertices, read N signed little-endian 16-bit centimetre heights in row-major order, then ceil(N / 8) water bytes. Vertex i uses bit i modulo 8 of byte floor(i / 8), least significant bit first, with no row padding. Divide heights by 100 for metres.
 
@@ -140,4 +140,12 @@ The queries filter by geographic envelope and curated source IDs. Reject out-of-
 
 Both proposed game courses start at Rue Berri and Rue de la Commune Est. The 5.21 km loop follows Route verte and the canal before returning through Old Montréal via McGill, Notre-Dame and Saint-Paul. The 9.10 km point-to-point climb uses Route verte, Avenue du Mont-Royal, Voie Camillien-Houde and Chemin Olmsted. The two Berri links belong to both courses. See the [overlay](../../docs/montreal-corridors.jpg) or use the distance buttons in the terrain preview.
 
-The graph has 144 edges and 144 nodes in one component, no unused segments and no detected interior crossings or overlaps. Each course lists +1 for forward and −1 for reverse traversal relative to edge geometry. Bidirectional travel applies to the game only. Real cycling access, permitted direction and seasonal restrictions remain unknown. No bridge deck or road grade corrections are applied here.
+The graph has 144 edges and 144 nodes in one component, no unused segments and no detected interior crossings or overlaps. Each course lists +1 for forward and −1 for reverse traversal relative to edge geometry. Bidirectional travel applies to the game only. Real cycling access, permitted direction and seasonal restrictions remain unknown.
+
+## Road heights
+
+The standalone roads command also builds the terrain from the pinned MNT and GRHQ inputs. The combined build reuses that pass. Keep raw inputs and the native mosaic outside Pages. Run `node --test tests/gradients.test.mjs` for the shipped course checks.
+
+Sample the 1 m mosaic bilinearly along the projected polyline. Before smoothing, interpolate reviewed spans between the two approach heights. In `gradeSeparations`, list contiguous edge IDs in source direction and measure both offsets from the first edge's start in metres. The Berri alignment uses 180–225 m across two edges to remove an apparent crossing spike near 45.518° N, 73.567° W. This assumes the lower cycling alignment and needs field confirmation. No surveyed deck heights are available.
+
+Apply a median over each sample and its immediate neighbours, then a Gaussian weighted by shortest distance along connected roads (12 m standard deviation, 36 m radius). Retain terminal heights. Nearby disconnected roads cannot influence each other through this filter. Check the [profile contract and grade limits](../../docs/montreal-map.md#montréal-ride-profiles) before changing the filter or the pilot extent.

@@ -216,7 +216,7 @@
     const AR = typeof require !== 'undefined' ? require('./area.js') : root.RQ.area, md = root.RQ && root.RQ.mapData;
     const isl = ctx.isl || (md && md.island) || null, places = ctx.places || (md && md.places) || null;
     const road = net.roads[ride.road], p = pointAt(road, ride.s);
-    return isl && isl.elev ? AR.enemyAreaAt(isl, p.lat, p.lon, places) : AR.enemyAreaOf(p.ele / 0.2);
+    return isl && isl.elev ? AR.enemyAreaAt(isl, p.lat, p.lon, places) : AR.enemyAreaOf(p.ele / net.scale);
   }
 
   // 進む道の上の、いまから d m 先の位置（分かれ道では、いまの向きで曲がる。そのあとは、何もしないときの向き）

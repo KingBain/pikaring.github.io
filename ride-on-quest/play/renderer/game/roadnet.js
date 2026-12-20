@@ -1,24 +1,53 @@
-/* 道の網（分かれ道でつながった道）。画面にも時計にも触らない純粋なモデルで、node のテストで確かめる。
-   assets/map/roads.json（tools/trace_roads.py が作る。分かれ道14・道21本、どの分かれ道も三つまた）と島の標高から、
-   道ごとに点 [緯度, 経度, 標高 m, 距離 m]（10 m ごと）を作る。標高は本物の 0.2 倍（島全体でひとつの縮め方。2026-10-21 ユーザー判断）で、
-   前後50 m で均し、同じ分かれ道に来る3本の道の端は同じ標高（3本の平均）にそろえて、端から50 m かけてなだらかに合わせる。
-   道の向き：dir ＝ +1 は a → b、−1 は b → a。道の上の距離 s は a から測る。 */
+/* Road positions measure metres from a. Travel direction +1 goes to b.
+   Montréal profiles are physical heights. The original grid keeps its legacy scale. */
 (function (root) {
   const ZONE_PAD = 80, ZONE_MIN = 150, ZONE_MAX = 250;   // 地名の範囲（下の「地名」）
   const V_SCALE = 0.2, STEP = 10, SMOOTH = 5, SPAN = 3, TAPER = 50;   // SPAN：向きを測る長さ（点の数。30 m）
 
+  // The offline sampler divides the entire polyline into equal intervals.
+  // Use along-road distance, including bends between adjacent height samples.
+  function profileRoad(edge, id, pts, cell) {
+    const cm = edge.profileCm;
+    const offsets = [0];
+    for (let i = 1; i < pts.length; i++) {
+      const distance = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]) * cell;
+      offsets.push(offsets[i-1] + distance);
+    }
+    const len = offsets.at(-1);
+    if (!Array.isArray(cm) || cm.length < 2 || !cm.every(Number.isSafeInteger) ||
+        !(len > 0) || Math.abs(Math.max(1, len / 5) - (cm.length - 1)) > .500001)
+      throw new Error('Invalid height profile for ' + edge.id);
+    const cum = cm.map((_, i) => len * i / (cm.length - 1));
+    let j = 1;
+    const grid = cum.map((s, i) => {
+      if (!i) return pts[0];
+      if (i === cm.length - 1) return pts.at(-1);
+      while (offsets[j] < s) j++;
+      const t = (s - offsets[j-1]) / (offsets[j] - offsets[j-1]);
+      return pts[j-1].map((v, axis) => v + t * (pts[j][axis] - v));
+    });
+    return { id, key: edge.id, name: edge.name ?? edge.id, a: edge.a, b: edge.b,
+      len, grid, sm: cm.map(v => v / 100), cum, places: [] };
+  }
+
   function build(rd, isl, places = {}) {
+    const urban = rd.edges.some(e => e.id != null);
+    const scale = urban ? 1 : V_SCALE;
+    const profiled = rd.profile != null;
+    if (profiled && (!urban || rd.profile.scale !== 1 || rd.profile.spacingMetres !== 5 ||
+        rd.profile.verticalDatum !== 'EPSG:5713')) throw new Error('Unsupported road profile');
     const R = isl.rows, C = isl.cols, cellM = isl.cell || 111320 * (isl.lat0 - isl.lat1) / (R - 1);
     const lat = r => isl.lat0 + (isl.lat1 - isl.lat0) * r / (R - 1), lon = c => isl.lon0 + (isl.lon1 - isl.lon0) * c / (C - 1);
     const elevAt = (r, c) => {   // 双一次補間。海は0
       const r0 = Math.max(0, Math.min(R - 2, Math.floor(r))), c0 = Math.max(0, Math.min(C - 2, Math.floor(c))), fr = r - r0, fc = c - c0;
       const v = (rr, cc) => Math.max(0, isl.elev[rr][cc]);
-      return (v(r0, c0) * (1 - fr) * (1 - fc) + v(r0, c0 + 1) * (1 - fr) * fc + v(r0 + 1, c0) * fr * (1 - fc) + v(r0 + 1, c0 + 1) * fr * fc) * V_SCALE;
+      return (v(r0, c0) * (1 - fr) * (1 - fc) + v(r0, c0 + 1) * (1 - fr) * fc + v(r0 + 1, c0) * fr * (1 - fc) + v(r0 + 1, c0 + 1) * fr * fc) * scale;
     };
     const byName0 = nm => rd.edges.findIndex(e => e.name === nm);
     const roads = rd.edges.map((e, id) => {
       // 道の端は分かれ道の位置にそろえる（三つの道の端が1点で会う）。10 m ごとの点（格子の [行, 列]）
       const pts = e.pts.map(p => p.slice()); pts[0] = rd.nodes[e.a].slice(); pts[pts.length - 1] = rd.nodes[e.b].slice();
+      if (profiled) return profileRoad(e, id, pts, cellM);
       const g = [pts[0].slice()], step = STEP / cellM; let acc = 0;
       for (let i = 0; i < pts.length - 1; i++) {
         const [ar, ac] = pts[i], [br, bc] = pts[i + 1], len = Math.hypot(br - ar, bc - ac);
@@ -38,14 +67,20 @@
     const nodes = {};
     for (const [name, [r, c]] of Object.entries(rd.nodes)) nodes[name] = { name, r, c, lat: lat(r), lon: lon(c), ends: [] };
     for (const rdd of roads) { nodes[rdd.a].ends.push({ road: rdd.id, end: 'a' }); nodes[rdd.b].ends.push({ road: rdd.id, end: 'b' }); }
-    // 同じ分かれ道に来る道の端の標高は、3本の平均にそろえる。端から TAPER m かけて、なだらかに合わせる（段差も崖も作らない）
-    for (const nd of Object.values(nodes)) nd.ele = nd.ends.reduce((t, e) => { const r = roads[e.road]; return t + r.sm[e.end === 'a' ? 0 : r.sm.length - 1]; }, 0) / nd.ends.length;
-    for (const rdd of roads) {
+    for (const nd of Object.values(nodes)) {
+      const ends = nd.ends.map(e => {
+        const r = roads[e.road];
+        return r.sm[e.end === 'a' ? 0 : r.sm.length - 1];
+      });
+      if (profiled && ends.some(z => z !== ends[0])) throw new Error('Height mismatch at ' + nd.name);
+      nd.ele = ends.reduce((sum, z) => sum + z, 0) / ends.length;
+    }
+    function legacyHeights(rdd) {
       const n = rdd.sm.length, da = nodes[rdd.a].ele - rdd.sm[0], db = nodes[rdd.b].ele - rdd.sm[n - 1], taper = x => Math.max(0, 1 - x / TAPER);
       const ele = rdd.sm.map((z, i) => z + da * taper(rdd.cum[i]) + db * taper(rdd.len - rdd.cum[i]));
       // 平らな台（街の台。rd.flats）の中は、道の標高も台の高さにする。台のまわり fall_m でなめらかにつなぐ（見た目の台と、走る標高・勾配を合わせる。2026-10-23）
       for (const f of rd.flats || []) {
-        const cm = [f.center[0] * cellM, f.center[1] * cellM], tgt = f.ele_m * V_SCALE, sm_ = t => t * t * (3 - 2 * t);
+        const cm = [f.center[0] * cellM, f.center[1] * cellM], tgt = f.ele_m * scale, sm_ = t => t * t * (3 - 2 * t);
         for (let i = 0; i < n; i++) {
           const x = rdd.grid[i][1] * cellM - cm[1], z = rdd.grid[i][0] * cellM - cm[0];
           const d = Math.hypot(Math.max(f.rect_m[0] - x, 0, x - f.rect_m[2]), Math.max(f.rect_m[1] - z, 0, z - f.rect_m[3])), w = d <= 0 ? 1 : d >= f.fall_m ? 0 : 1 - sm_(d / f.fall_m);
@@ -75,11 +110,21 @@
           if (w > 0) ele[i] = ele[i] * (1 - w) + (ea + (eb - ea) * (c - tn.sa) / (tn.sb - tn.sa)) * w;
         }
       }
+      return ele;
+    }
+    for (const rdd of roads) {
+      // Deck corrections and junction smoothing are already baked into the profile.
+      const ele = profiled ? rdd.sm : legacyHeights(rdd), n = ele.length;
       let up = 0, down = 0, maxG = 0;
       for (let i = 1; i < n; i++) { const dz = ele[i] - ele[i - 1]; if (dz > 0) up += dz; else down -= dz; }
-      for (let i = 10; i < n; i++) maxG = Math.max(maxG, Math.abs(ele[i] - ele[i - 10]) / (rdd.cum[i] - rdd.cum[i - 10]));
-      rdd.points = rdd.grid.map(([r, c], i) => [+lat(r).toFixed(6), +lon(c).toFixed(6), +ele[i].toFixed(1), +rdd.cum[i].toFixed(1)]);
-      rdd.maxGrade = +(maxG * 100).toFixed(1); rdd.up = Math.round(up); rdd.down = Math.round(down); rdd.len = rdd.points[n - 1][3];
+      if (profiled) {
+        for (let i = 1; i < n; i++) {
+          const grade = Math.abs(ele[i] - ele[i-1]) / (rdd.cum[i] - rdd.cum[i-1]);
+          maxG = Math.max(maxG, grade);
+        }
+      } else for (let i = 10; i < n; i++) maxG = Math.max(maxG, Math.abs(ele[i] - ele[i - 10]) / (rdd.cum[i] - rdd.cum[i - 10]));
+      rdd.points = rdd.grid.map(([r, c], i) => [+lat(r).toFixed(6), +lon(c).toFixed(6), profiled ? ele[i] : +ele[i].toFixed(1), profiled ? rdd.cum[i] : +rdd.cum[i].toFixed(1)]);
+      rdd.maxGrade = +(maxG * 100).toFixed(1); rdd.up = profiled ? +up.toFixed(2) : Math.round(up); rdd.down = profiled ? +down.toFixed(2) : Math.round(down); rdd.len = rdd.points[n - 1][3];
       delete rdd.sm; delete rdd.cum;
     }
     // 高架（立体交差。rd.overpasses：輪が自分の入口を橋で越える所）：上を通るほうの道の上の位置 s（m）を出す。画面は、その前後で道の高さを持ち上げる
@@ -117,12 +162,16 @@
     // Course references use stable edge IDs on the Montréal grid. Legacy courses use names.
     const byName = new Map(roads.map(r => [r.key, r.id]));
     if (byName.size !== roads.length) throw new Error('Duplicate road key');
-    const urban = rd.edges.some(e => e.id != null);
     // 道の網の版：道の名前と長さ（10 m 単位）の短いハッシュ。ゴーストの記録が今の網に合うかを見る（docs/impl-ghost.md）
     let h = 2166136261;
     for (const ch of roads.map(r => `${r.name}:${Math.round(r.len / 10)}`).join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    if (profiled) {
+      for (const edge of rd.edges) for (const cm of edge.profileCm) {
+        h ^= cm; h = Math.imul(h, 16777619) >>> 0;
+      }
+    }
     const version = h.toString(36);
-    return { roads, nodes, urban, byName, spots, overpasses, tunnels: rd.tunnels || [], version, cell: cellM, isl: { lat0: isl.lat0, lon0: isl.lon0, lat1: isl.lat1, lon1: isl.lon1, rows: R, cols: C } };
+    return { roads, nodes, urban, scale, byName, spots, overpasses, tunnels: rd.tunnels || [], version, cell: cellM, isl: { lat0: isl.lat0, lon0: isl.lon0, lat1: isl.lat1, lon1: isl.lon1, rows: R, cols: C } };
   }
 
   // 道の上の距離 s（m）の位置。点の間は直線でつなぐ。s は道の長さの内側に寄せる（返す s は寄せた値）

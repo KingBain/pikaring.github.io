@@ -1,0 +1,26 @@
+// Hand-maintained 3D manifest, separate from the generated island sprite list.
+// Original wayfinding props, not reconstructions. Local front is +Z.
+// Authored parts: [colour, width, height, depth, centre X, Y, Z] in metres.
+const red=0xb33d32, cream=0xffdf9b, iron=0x234554;
+export const models = {
+  beacon: {type:'authored', parts:[
+    [iron,3,1.6,3,0,0,0], [red,1.8,6,1.8,0,3.7,0],
+    [cream,1.84,1.3,1.84,0,4,0], [iron,2.8,.35,2.8,0,6.8,0],
+    [cream,1.6,1.6,1.6,0,7.75,0], [red,2.4,.5,2.4,0,8.8,0],
+    [iron,.8,.8,.8,0,9.3,0], [cream,.6,1,.15,0,2, .94]
+  ]},
+  beaconFar: {type:'authored', parts:[
+    [red,2,8,2,0,3.2,0], [cream,2,2,2,0,8.2,0]
+  ]},
+  cairn: {type:'procedural', tiers:5, sides:8},
+  cairnFar: {type:'procedural', tiers:1, sides:4}
+};
+
+export const placements = [
+  {id:'quay-beacon', course:'old-port', edge:'aq-16-23723', anchor:'midpoint',
+    east:16, south:0, yaw:-Math.PI/2, groundOffset:-.1, radius:2.2,
+    model:'beacon', simplified:'beaconFar', simplifyAt:90, visibleTo:220},
+  {id:'lookout-cairn', course:'mount-royal', anchor:'finish',
+    east:-16, south:0, yaw:Math.PI/2, groundOffset:-.15, radius:2.2,
+    model:'cairn', simplified:'cairnFar', simplifyAt:100, visibleTo:240}
+];

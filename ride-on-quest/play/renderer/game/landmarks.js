@@ -174,7 +174,38 @@
     }
   }
 
-  const api = { VIEW_UP, CLEAR, place };
+  // Montréal uses local metres. Geographic references are provenance only.
+  function placeMontreal(graph, list, models, groundAt) {
+    const ids = new Set();
+    return list.map(p => {
+      const course = graph.courses.find(c => c.id === p.course);
+      const finish = p.anchor === 'finish';
+      const key = finish ? course?.roads.at(-1) : p.edge;
+      const edge = graph.roads.edges.find(e => e.id === key);
+      const ref = p.reference;
+      if (!p.id || ids.has(p.id) || !course?.roads.includes(key) || !edge ||
+          (!finish && p.anchor !== 'midpoint') ||
+          !Object.hasOwn(models,p.model) || !Object.hasOwn(models,p.simplified) ||
+          ![p.east,p.south,p.yaw,p.groundOffset,p.radius,p.simplifyAt,p.visibleTo].every(Number.isFinite) ||
+          p.radius <= 0 || p.radius > 100 || p.simplifyAt <= 0 || p.simplifyAt >= p.visibleTo ||
+          (ref != null && (!Number.isFinite(ref.lat) || Math.abs(ref.lat)>90 ||
+                           !Number.isFinite(ref.lon) || Math.abs(ref.lon)>180)))
+        throw Error('Invalid Montréal landmark: ' + p.id);
+      ids.add(p.id);
+      const a = edge.pts[0], b = edge.pts.at(-1);
+      // Match the street reservations and the oriented climb turnaround.
+      const endpoint = course.directions.at(-1) === 1 ? b : a;
+      const metres = axis => (finish ? endpoint[axis] : (a[axis]+b[axis])/2)*25;
+      const x = metres(1)+p.east, z = metres(0)+p.south;
+      const y = groundAt(x,z)+p.groundOffset;
+      if (!Number.isFinite(y)) throw Error('Missing ground: ' + p.id);
+      const bounds = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) =>
+        [x+i*p.radius,z+j*p.radius]);
+      return {...p,x,y,z,bounds};
+    });
+  }
+
+  const api = { VIEW_UP, CLEAR, place, placeMontreal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.RQ = root.RQ || {}).landmarks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

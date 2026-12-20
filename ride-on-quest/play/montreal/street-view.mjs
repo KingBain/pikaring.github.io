@@ -1,15 +1,13 @@
+import {registry,shoreMask,mountLandmarks} from './landmarks.mjs';
 import {populate,groundAt,chunkGeometry} from './streets.mjs';
 import {readFootprint} from './footprint-mesh.mjs';
 
-export async function createStreetView(T,canvas,{graph,grid,shore}) {
-  const pixels=document.createElement('canvas');pixels.width=pixels.height=2001;
-  const ctx=pixels.getContext('2d',{willReadFrequently:true});ctx.drawImage(shore,0,0);
-  const rgba=ctx.getImageData(0,0,2001,2001).data;pixels.width=pixels.height=0;
-  const wet=(x,z)=>rgba[4*(Math.round(z/3)*2001+Math.round(x/3))]>127;
+export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(shore)}) {
   const required=async name=>{const r=await fetch(new URL('buildings/'+name,import.meta.url));if(!r.ok)throw Error('Missing footprint asset');return r;};
   const fixed=await (await required('footprint.json')).json();
   const footprint=readFootprint(T,await (await required(fixed.glb)).arrayBuffer());
-  const population=populate(graph,grid,wet,[fixed]),groups=new Map();
+  const landmarks=registry(graph,grid,wet,[fixed]);
+  const population=populate(graph,grid,wet,[fixed],landmarks),groups=new Map();
   for(const b of population.buildings) {
     if(!groups.has(b.tile))groups.set(b.tile,[]);
     groups.get(b.tile).push(b);
@@ -20,6 +18,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'low-power'});
   renderer.outputEncoding=T.sRGBEncoding;
   const scene=new T.Scene();scene.background=new T.Color('#b8ccc6');scene.fog=new T.Fog('#b8ccc6',140,250);
+  const updateLandmarks=mountLandmarks(T,scene,landmarks);
   scene.add(new T.HemisphereLight('#fff7df','#617c70',.9));
   const sun=new T.DirectionalLight('#fff1d1',.8);sun.position.set(-30,60,-35);scene.add(sun);
   const camera=new T.PerspectiveCamera(68,1,.1,260);
@@ -90,6 +89,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore}) {
         scene.add(item.mesh);cache.set(key,item);
       }
     }
+    updateLandmarks(x,z);
     renderer.render(scene,camera);
     Object.assign(canvas.dataset,{ready:'true',buildings:String(population.buildings.length),chunks:String(cache.size),
       triangles:String(renderer.info.render.triangles),drawCalls:String(renderer.info.render.calls),lodSwitches:String(switches)});

@@ -33,7 +33,7 @@ export function polygonDistance(poly,a,b) {
   if(inside(a,poly)||inside(b,poly))return 0;
   return Math.min(...poly.map((p,i)=>segmentDistance(p,poly[(i+1)%poly.length],a,b)));
 }
-function overlap(a,b) {
+export function overlap(a,b) {
   // Separating axes of oriented rectangles (touching counts as overlap).
   for(const poly of [a,b])for(let i=0;i<2;i++) {
     const p=poly[i],q=poly[i+1],axis=[q[1]-p[1],p[0]-q[0]];
@@ -70,7 +70,7 @@ export function footprint(b) {
     [b.plan.width/2+.3,b.plan.depth+.3],[-b.plan.width/2-.3,b.plan.depth+.3]].map(([u,v])=>
       [b.x+b.tx*u-b.tz*v,b.z+b.tz*u+b.tx*v]);
 }
-export function populate(graph,grid,wet=()=>false,fixed=[]) {
+export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
   const segments=roadSegments(graph), reserves=reservations(graph), accepted=[],rejects={road:0,water:0,space:0,slope:0,overlap:0};
   const used=new Set(graph.courses.find(c=>c.id==='old-port').roads);
   for(const edge of [...graph.roads.edges].filter(e=>used.has(e.id)).sort((a,b)=>a.id.localeCompare(b.id))) {
@@ -94,7 +94,7 @@ export function populate(graph,grid,wet=()=>false,fixed=[]) {
           if(poly.some(([x,z])=>x<0||z<0||x>6000||z>6000))continue;
           if(reserves.some(r=>inside([r.x,r.z],poly)||Math.min(...poly.map((v,i)=>pointDistance([r.x,r.z],v,poly[(i+1)%4])))<r.radius)) {rejects.space++;continue;}
           if(segments.some(({a,b})=>polygonDistance(poly,a,b)<policy.roadClearance)) {rejects.road++;continue;}
-          if(fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;continue;}
+          if(landmarks.some(l=>overlap(l.bounds,poly)) || fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;continue;}
           const samples=[];let water=false;
           for(let u=-p.width/2-.3;u<=p.width/2+.3+2;u+=2)for(let v=-1.5;v<=b.plan.depth+.3+2;v+=2) {
             const uu=Math.min(u,p.width/2+.3),vv=Math.min(v,b.plan.depth+.3),x=b.x+b.tx*uu-b.tz*vv,z=b.z+b.tz*uu+b.tx*vv;

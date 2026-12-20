@@ -25,6 +25,8 @@ The [source manifest](data/montreal-sources.json) records the sample queries, ed
 
 The [Montréal](docs/montreal-water.png) and [Old Port](docs/old-port-water.png) previews adapt GRHQ regional archive 00, unit 00AB, layer RH_S, retrieved 19 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We reprojected and clipped the surface polygons, rasterized them at 5 m and 1 m respectively, then reduced and coloured the masks for display.
 
+The offline terrain generator combines the two MRNF 1 m MNT sheets (31H05NE and 31H12SE, reviewed 19 December 2026) with the GRHQ water polygons above. It mosaics and clips heights, interpolates local gaps where needed, averages by surface class and encodes 25 m and 100 m grids in centimetres. Both sources use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 The sampled provincial building footprints also credit Ville de Montréal as producer. Preserve the producer information for the features actually used. The 2009 building textures remain unverified.
 
 ### When publishing derived data

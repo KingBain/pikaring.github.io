@@ -64,3 +64,25 @@ Use the GeoTIFFs for sampling. The PNGs show water in blue and land in cream, wi
 The importer reads surface polygons from unit 00AB, repairs invalid geometry, preserves island holes and checks clipped polygons before rasterization. GDAL may warn about organizing a polygon with over 100 parts. Keep full ring processing enabled. Every cell touched by water is marked, so narrow channels survive but banks can shift by up to one cell along each axis. Spacing describes the grid, not survey accuracy. Tributaries outside this unit and streams mapped only as lines may be absent. Do not use the overview for detailed land classification beyond Montréal.
 
 `water.json` records the source, versions, grid dimensions, hashes, repair counts and checked points in name, longitude, latitude, class order. The build also checks that five land samples occupy distinct edge-connected regions. To refresh the review images after inspecting a new build, copy `montreal.png` and `old-port.png` to the linked paths. Keep the archive and full rasters outside the repository.
+
+## Terrain tiles for Old Port and Mount Royal
+
+Use the pinned environment above, including NumPy 2.2.4. The terrain command uses the two full MNT sheets and GRHQ archive from the same cache. The earlier Old Port clips stop east of Mount Royal.
+
+```sh
+python tools/geo/terrain.py --work "$work"
+terrain=$(python tools/geo/terrain.py --work "$work" --offline)
+gdallocationinfo -wgs84 -valonly "$terrain/profiles.tif" -73.587 45.504
+```
+
+Expect about 195.391 m at this Mount Royal point. The two runs should print or capture the same directory. Keep it outside the Pages site. See [source credits](../../CREDITS.md).
+
+The 6 km square starts at easting 296000.5 and northing 5044000.5 in EPSG:2950. Rows increase southward and columns eastward. See `terrain.json` for SHA-256 digests, grid coordinates, versions, sources and control heights. The manifest includes the following outputs.
+
+- `profiles.tif` retains float32 bare-earth metres in CGVD28 for later road work. The 1 m mosaic includes 12 extra samples on each side. GDAL honours both source NoData values and prefers valid 31H12SE data at overlaps. Interpolate voids within 10 m and fail on unresolved gaps. The initial build needed no interpolation.
+- `water.tif` is the aligned 1 m GRHQ mask. Each near vertex takes its centre water bit and averages only pixels of the same class in its 25 × 25 m window. This limits shoreline blending. A narrow channel may miss the coarse vertices. Use the finer mask for detailed banks.
+- `<spacing>-<row>-<column>.bin` spans 1 km. Tile indices run from 0 through 5. Each tile contains 41 × 41 vertices at 25 m or 11 × 11 at 100 m, including all four edges. For N vertices, read N signed little-endian 16-bit centimetre heights in row-major order, then ceil(N / 8) water bytes. Vertex i uses bit i modulo 8 of byte floor(i / 8), least significant bit first, with no row padding. Divide heights by 100 for metres.
+
+The 100 m grid uses every fourth near vertex. Every decoded tile is checked against its shared grid, including duplicated edges. When drawing mixed detail, stitch intermediate fine vertices to the coarse edge to avoid cracks. The renderer is tracked in #25.
+
+The build checks the four pinned 1 m controls within 1 cm. Nearest vertices can differ after averaging and horizontal displacement. The pilot rejects differences above 2 m at 25 m spacing and 5 m at 100 m spacing at these points. These thresholds are regression checks for this area.

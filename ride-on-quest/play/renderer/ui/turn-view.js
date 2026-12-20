@@ -1,28 +1,64 @@
-/* 分かれ道の矢印（2026-10-21 ユーザー判断）。分かれ道の手前で、左右の矢印を出す。何もしないで曲がる向きの矢印を点灯し、
-   反対側を点滅させる。スペースキーで入れ替わる（切り替えは RQ.ride.toggle）。矢印の下に、進む先の分かれ道の名前を小さく添える（左右が同じ分かれ道へ着くときは、道の名前）。
-   RQ.ui.turnArrows(host) → { update(choice | null), dispose() }。choice は RQ.ride.choice(ride)。null なら隠す。 */
+// Choices are ordered from the rider's left to right, including straight ahead.
 (function (root) {
-  // 分かれ道の名前の表示の置き換え（2026-10-24 ユーザー判断）：東の町の入口の分かれ道（中の名前は トリカラスノ浜）は、町の中なので「城下町」と出す。道の網の中の名前（版・コース・記録）は変えない
   function turnArrows(host) {
     const box = document.createElement('div');
-    box.className = 'turn'; box.hidden = true;
-    box.innerHTML = '<div class="win turn-side l"><b>◀</b><small></small></div><div class="win turn-side r"><b>▶</b><small></small></div>';
+    box.className = 'turn';
+    box.hidden = true;
     host.appendChild(box);
-    const l = box.querySelector('.l'), r = box.querySelector('.r');
-    let last = '';
+    let previous, buttons, distance;
+
+    function populate(ch) {
+      const legacy = !ch.urban && ch.options.length === 2;
+      box.replaceChildren();
+      box.classList.toggle('urban', !legacy);
+      distance = null;
+      if (!legacy) {
+        distance = document.createElement('span');
+        distance.className = 'turn-distance';
+        box.appendChild(distance);
+      }
+      buttons = ch.options.map((option, i) => {
+        const button = document.createElement(legacy ? 'div' : 'button');
+        button.className = 'win turn-side ' + (option.key === 'left' ? 'l' : option.key === 'right' ? 'r' : '');
+        button.dataset.turn = option.key;
+        const arrow = document.createElement('b'), label = document.createElement('small');
+        if (legacy) {
+          const lang = root.RQ.i18n;
+          arrow.textContent = i === 0 ? '◀' : '▶';
+          label.textContent = ch.left.to === ch.right.to ? lang.n(option.name) : lang.node(option.to);
+        } else {
+          button.type = 'button';
+          const degrees = Math.round(option.ang * 180 / Math.PI);
+          arrow.textContent = ch.uturn ? '↶' : '↑';
+          if (!ch.uturn) arrow.style.transform = 'rotate(' + (-degrees) + 'deg)';
+          const prefix = ch.uturn ? 'U-turn · ' : (i + 1) + ' · ';
+          label.textContent = prefix + option.name;
+          button.title = label.textContent;
+        }
+        button.append(arrow, label);
+        box.appendChild(button);
+        return button;
+      });
+    }
+
     return {
       update(ch) {
-        if (!ch) { if (!box.hidden) box.hidden = true; last = ''; return; }
-        const key = `${ch.left.to}|${ch.right.to}|${ch.turn}`;
+        if (!ch || ch.continue) { box.hidden = true; return; }
+        if (previous !== ch.options) {
+          populate(ch);
+          previous = ch.options;
+        }
         box.hidden = false;
-        if (key === last) return;
-        last = key;
-        // 左右とも同じ分かれ道へ着くとき（寛保岳の内まわり・外まわりなど）は、行き先の代わりに道の名前を出す（2026-10-22 ユーザー指摘：どちらも「寛保岳北」になっていた）
-        const same = ch.left.to === ch.right.to;
-        const n = root.RQ.i18n.n;   // 道・分かれ道の名前は ID のまま、表示だけ今の言語に
-        const lab = root.RQ.i18n.node;
-        l.querySelector('small').textContent = same ? n(ch.left.name) : lab(ch.left.to); r.querySelector('small').textContent = same ? n(ch.right.name) : lab(ch.right.to);
-        for (const [side, el] of [['left', l], ['right', r]]) { el.classList.toggle('lit', ch.turn === side); el.classList.toggle('blink', ch.turn !== side); }
+        if (distance) {
+          const text = Math.ceil(ch.remain) + ' m';
+          if (distance.textContent !== text) distance.textContent = text;
+        }
+        for (const el of buttons) {
+          const active = el.dataset.turn === ch.turn;
+          el.classList.toggle('lit', active);
+          el.classList.toggle('blink', !distance && !active);
+          if (distance) el.setAttribute('aria-pressed', String(active));
+        }
       },
       dispose() { box.remove(); },
     };

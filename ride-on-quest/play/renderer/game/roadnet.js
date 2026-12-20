@@ -27,12 +27,13 @@
         acc = len - (t - step);
       }
       const last = pts[pts.length - 1], tail = g[g.length - 1];
-      if (Math.hypot(last[0] - tail[0], last[1] - tail[1]) * cellM > 1) g.push(last.slice());
+      if (g.length === 1 || Math.hypot(last[0] - tail[0], last[1] - tail[1]) * cellM > 1) g.push(last.slice());
+      else if (e.id != null) g[g.length - 1] = last.slice();
       const raw = g.map(([r, c]) => elevAt(r, c)), n = raw.length;
       // 前後50 m で均す（道の端では、あるぶんだけで平均する）
       const sm = raw.map((_, i) => { let t = 0, k = 0; for (let j = Math.max(0, i - SMOOTH); j <= Math.min(n - 1, i + SMOOTH); j++) { t += raw[j]; k++; } return t / k; });
       const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]) * cellM);
-      return { id, name: e.name, a: e.a, b: e.b, len: cum[n - 1], grid: g, sm, cum, places: [] };
+      return { id, key: e.id ?? e.name, name: e.name ?? e.id, a: e.a, b: e.b, len: cum[n - 1], grid: g, sm, cum, places: [] };
     });
     const nodes = {};
     for (const [name, [r, c]] of Object.entries(rd.nodes)) nodes[name] = { name, r, c, lat: lat(r), lon: lon(c), ends: [] };
@@ -113,12 +114,15 @@
       if (best && !HIDDEN.has(pn)) spots.push(best);
     }
     for (const rdd of roads) rdd.places.sort((a, b) => a.at - b.at);
-    const byName = new Map(roads.map(r => [r.name, r.id]));
+    // Course references use stable edge IDs on the Montréal grid. Legacy courses use names.
+    const byName = new Map(roads.map(r => [r.key, r.id]));
+    if (byName.size !== roads.length) throw new Error('Duplicate road key');
+    const urban = rd.edges.some(e => e.id != null);
     // 道の網の版：道の名前と長さ（10 m 単位）の短いハッシュ。ゴーストの記録が今の網に合うかを見る（docs/impl-ghost.md）
     let h = 2166136261;
     for (const ch of roads.map(r => `${r.name}:${Math.round(r.len / 10)}`).join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
     const version = h.toString(36);
-    return { roads, nodes, byName, spots, overpasses, tunnels: rd.tunnels || [], version, cell: cellM, isl: { lat0: isl.lat0, lon0: isl.lon0, lat1: isl.lat1, lon1: isl.lon1, rows: R, cols: C } };
+    return { roads, nodes, urban, byName, spots, overpasses, tunnels: rd.tunnels || [], version, cell: cellM, isl: { lat0: isl.lat0, lon0: isl.lon0, lat1: isl.lat1, lon1: isl.lon1, rows: R, cols: C } };
   }
 
   // 道の上の距離 s（m）の位置。点の間は直線でつなぐ。s は道の長さの内側に寄せる（返す s は寄せた値）
@@ -142,18 +146,26 @@
     return dir > 0 ? vec(p[0], p[k]) : vec(p[p.length - 1], p[p.length - 1 - k]);
   }
 
-  // 道 roadIdx を dir の向きに進んで分かれ道に着いたとき、出ていける道（来た道を除く2本）：{ left, right }
-  // 各 { road, dir, name（道の名前）, to（進む先の分かれ道の名前）, from（この分かれ道の名前） }
+  // Only endpoint IDs connect roads. A crossing in the middle is not a turn.
   function outgoing(net, roadIdx, dir) {
-    const road = net.roads[roadIdx], node = net.nodes[dir > 0 ? road.b : road.a], end = dir > 0 ? 'b' : 'a';
+    const road = net.roads[roadIdx], node = net.nodes[dir > 0 ? road.b : road.a];
     const vin = headingIn(road, dir);
-    const outs = node.ends.filter(e => !(e.road === roadIdx && e.end === end)).map(e => {
+    const options = node.ends.filter(e => e.road !== roadIdx).map(e => {
       const r = net.roads[e.road], d = e.end === 'a' ? 1 : -1, v = headingOut(r, d);
-      // 進む向きから見て、左へ曲がるほど角度が大きい（北が上、反時計回りが正）
       const ang = Math.atan2(vin[0] * v[1] - vin[1] * v[0], vin[0] * v[0] + vin[1] * v[1]);
-      return { road: e.road, dir: d, name: r.name, from: node.name, to: d > 0 ? r.b : r.a, ang };
-    }).sort((x, y) => y.ang - x.ang);
-    return { left: outs[0], right: outs[outs.length - 1], inRoad: roadIdx, inDir: dir };   // inRoad・inDir：来た道と向き
+      return { road: r.id, dir: d, name: r.name, from: node.name, to: d > 0 ? r.b : r.a, ang };
+    }).sort((x, y) => y.ang - x.ang || String(net.roads[x.road].key).localeCompare(String(net.roads[y.road].key)));
+    if (!options.length) {
+      options.push({ road: roadIdx, dir: -dir, name: road.name, from: node.name,
+        to: dir > 0 ? road.a : road.b, ang: Math.PI, key: 'uturn' });
+    }
+    const result = { options, inRoad: roadIdx, inDir: dir, urban: net.urban };
+    options.forEach((option, i) => {
+      option.key ??= options.length === 1 ? 'continue' : i === 0 ? 'left'
+        : i === options.length - 1 ? 'right' : options.length === 3 ? 'straight' : 'exit-' + i;
+      result[option.key] = option;
+    });
+    return result;
   }
 
   // 格子の点 (r, c) にいちばん近い道の上の位置。only：道の添え字の集まり（あれば、その道だけ）
@@ -181,7 +193,7 @@
   // → { road, dir, s }
   function courseStart(net, course, side) {
     let names = course.roads, from = course.start;
-    const reversed = course.loop ? ((side === 'right') !== !!course.cw) : side === 'left';   // 周回は右回り＝時計回り
+    const reversed = course.loop ? ((side === 'right') !== (course.cw ?? true)) : side === 'left';   // 周回は右回り＝時計回り
     if (reversed) { names = course.roads.slice().reverse(); from = course.loop ? course.start : course.end; }
     const r = net.roads[net.byName.get(names[0])];
     if (r.a !== from && r.b !== from) throw new Error(`コースの出だしがつながっていない：${course.id}`);
@@ -191,7 +203,7 @@
 
   // コースの道の並び（走る向きどおり）：{ seq: [{ road, dir }…], loop }。分かれ道の「何もしないとき」の向きを、コースどおりにするのに使う（ride.js の defaultTurn）
   function coursePlan(net, course, side) {
-    const reversed = course.loop ? ((side === 'right') !== !!course.cw) : side === 'left';
+    const reversed = course.loop ? ((side === 'right') !== (course.cw ?? true)) : side === 'left';
     const names = reversed ? course.roads.slice().reverse() : course.roads, from = reversed ? (course.loop ? course.start : course.end) : course.start;
     const dirs = followDirs(net, names, from);
     return { seq: names.map(n => { const id = net.byName.get(n); return { road: id, dir: dirs.get(id) }; }), loop: !!course.loop };
@@ -201,7 +213,7 @@
   // 片道のコースは反対の端（courseStart の反対側）、周回のコースは半周先（反対向き）。ゴーストの出し方に使う → { road, dir, s }
   function courseOpposite(net, course, side) {
     if (!course.loop) return courseStart(net, course, side === 'right' ? 'left' : 'right');
-    const me = courseStart(net, course, side), reversed = (side === 'right') !== !!course.cw;
+    const me = courseStart(net, course, side), reversed = (side === 'right') !== (course.cw ?? true);
     const names = reversed ? course.roads.slice().reverse() : course.roads, dirs = followDirs(net, names, course.start);
     const lens = names.map(n => net.roads[net.byName.get(n)].len), half = lens.reduce((a, b) => a + b, 0) / 2;
     let acc = 0;

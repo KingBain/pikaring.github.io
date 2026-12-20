@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from . import import_map as geo, package_preview, terrain, water
+from . import import_map as geo, package_preview, roads, terrain, water
 
 
 def build(work, offline=False):
@@ -20,6 +20,7 @@ def build(work, offline=False):
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             stage = Path(tmp)
             package_preview.package(surface, stage)
+            shutil.copyfile(roads.build(work, offline=cached), stage / "roads.json")
             shutil.copyfile(geo.ROOT / 'ride-on-quest/play/THIRD_PARTY_NOTICES.md',
                             stage / 'THIRD_PARTY_NOTICES.md')
             report = dict(format='MTL1', pilot=pilot.name, shoreline=shoreline.name,

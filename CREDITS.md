@@ -33,6 +33,6 @@ The sampled provincial building footprints also credit Ville de Montréal as pro
 
 Include credits for each source used in the published game, since this root file is outside GitHub Pages. Give the creator and designated attribution parties, dataset title and link, edition or retrieval date, and licence link. Describe actual changes such as clipping, reprojection, resampling or mesh simplification. Retain supplied copyright, licence, disclaimer and prior modification notices. Do not imply endorsement or restrict reuse of the licensed material.
 
-The AQréseau+ road sample carries this notice.
+The pilot [routes and overlay](docs/montreal-corridors.jpg) adapt AQréseau+ layers 16, 85 and 97. See the [pinned route selection](data/montreal-corridors.json) and [published attribution and changes](ride-on-quest/play/THIRD_PARTY_NOTICES.md). The AQréseau+ data carries this notice.
 
 > Avertissement : Le diffuseur ne peut garantir l’exactitude, la précision ou l’intégralité des données ni ne peut être tenu responsable des conclusions qui découlent de leur utilisation. Ces données n’ont aucune valeur légale.

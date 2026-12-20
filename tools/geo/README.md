@@ -100,17 +100,17 @@ python -m http.server 8000 --bind 127.0.0.1 --directory ride-on-quest
 
 Visit [the preview PIN page](http://127.0.0.1:8000/#montreal). The normal PIN route still opens the current game. See the [overview screenshot](../../docs/montreal-preview.jpg) and [published attribution](../../ride-on-quest/play/THIRD_PARTY_NOTICES.md).
 
-Only two geographic files ship in `play/montreal/`. The binary starts with ASCII `MTL1` and concatenates the 36 row-major tiles at 25 m followed by the 36 at 100 m. Each level shares its samples with the near grid. The decoder verifies shared heights and water flags. The renderer varies triangle spacing with screen scale and distance from the focus point. Coarse cells use a triangle fan at fine edges. The 2001 × 2001 monochrome PNG samples the 1 m water mask every 3 m, including both edges. Its northwest sample maps to (0, 0) in the local east/south frame. The shader colours the continuous terrain surface using that mask. Very narrow water features may disappear between samples.
+Three geographic files ship in `play/montreal/`. The binary starts with ASCII `MTL1` and concatenates the 36 row-major tiles at 25 m followed by the 36 at 100 m. Each level shares its samples with the near grid. The decoder verifies shared heights and water flags. The renderer varies triangle spacing with screen scale and distance from the focus point. Coarse cells use a triangle fan at fine edges. The 2001 × 2001 monochrome PNG samples the 1 m water mask every 3 m, including both edges. Its northwest sample maps to (0, 0) in the local east/south frame. The shader colours the continuous terrain surface using that mask. Very narrow water features may disappear between samples.
 
 Check all three views, mixed-detail edges, zoom, pan, rotation and missing-asset handling. The preview reads no ride state. Relief exaggeration is visual only. Colour bands suggest land cover and do not represent a vegetation survey.
 
 ## Automated map checks and full rebuilds
 
-Every pull request runs **Montréal map** with Node 24. The check validates the synthetic runtime map, exercises invalid schemas and checks the actual preview assets against `data/montreal-assets.json`. It also checks the published notices for the two GIS sources. No GIS download or deployment occurs on pull requests.
+Every pull request runs **Montréal map** with Node 24. The check validates the synthetic runtime map, exercises invalid schemas and checks the actual preview assets against `data/montreal-assets.json`. It also checks the published notices for the three GIS sources. No GIS download or deployment occurs on pull requests.
 
 After the workflow lands on the default branch, choose **Actions → Montréal map → Run workflow**. The full job uses Debian 13 and checks the installed GIS versions against `environment.yml`. It caches only the raw downloads keyed by the source manifest. The importer verifies every cached input before use. If the verified cache is damaged, delete the corresponding Actions cache and rerun. Review upstream changes before replacing a source pin.
 
-The job rebuilds the terrain pilot, shoreline, tiles and static assets twice. The second pass is offline. Both runs regenerate the outputs even when a previous build exists. A mismatch fails the job. The downloadable `montreal-MTL1-<version>` artifact contains `terrain.bin`, `shore.png`, `THIRD_PARTY_NOTICES.md` and `build.json`. The version is the SHA-256 of the build manifest. The manifest records source and stage hashes along with file checksums. The Pages workflow continues to publish the checked-in site independently.
+The job rebuilds the terrain pilot, shoreline, tiles and static assets twice. The second pass is offline. Both runs regenerate the outputs even when a previous build exists. A mismatch fails the job. The downloadable `montreal-MTL1-<version>` artifact contains `terrain.bin`, `shore.png`, `roads.json`, `THIRD_PARTY_NOTICES.md` and `build.json`. The version is the SHA-256 of the build manifest. The manifest records source and stage hashes along with file checksums. The Pages workflow continues to publish the checked-in site independently.
 
 To repeat the checks from the repository root in the pinned environment, use an external work directory as above.
 
@@ -123,4 +123,21 @@ output=$(python -B -m tools.geo.build_map --work "$work")
 node tools/check-map.mjs "$output"
 ```
 
-Add `--offline` to the build command to disallow downloads on both passes. For an intentional asset update, inspect the new preview and credits, copy the two reviewed assets into `ride-on-quest/play/montreal/`, and update their SHA-256 values in `data/montreal-assets.json` from the reviewed `build.json`. Commit them together. The workflow never updates those pins automatically.
+Add `--offline` to the build command to disallow downloads on both passes. For an intentional asset update, inspect the new preview and credits, copy the reviewed assets into `ride-on-quest/play/montreal/`, and update their SHA-256 values in `data/montreal-assets.json` from the reviewed `build.json`. Commit them together. The workflow never updates those pins automatically.
+
+## Pilot road overlay
+
+The [selection](../../data/montreal-corridors.json) requests whole segments within the 6 km square. Both municipal bulk downloads (Géobase and Réseau cyclable) returned HTTP 403 on 20 December 2026. The pilot uses the [source manifest](../../data/montreal-sources.json) fallback AQréseau+ for local roads, collectors and Route verte. Preserve the [attribution and warning](../../ride-on-quest/play/THIRD_PARTY_NOTICES.md).
+
+```sh
+python -B -m tools.geo.roads --work "$work"
+python -B -m tools.geo.roads --work "$work" --offline
+cmp "$work/roads.json" ride-on-quest/play/montreal/roads.json
+node --test tests/montreal-preview.test.mjs
+```
+
+The queries filter by geographic envelope and curated source IDs. Reject out-of-grid points instead of trimming route ends. The graph uses fractional [row, column] positions on the 25 m grid. Node IDs encode east and south decimetres. Edge IDs combine layer and object ID for the pinned editions. Recheck IDs when updating the source. Reversed copies of identical geometry share one edge. Only common endpoints at decimetre precision join the graph. Interior crossings stay separate for review, including overpasses.
+
+Both proposed game courses start at Rue Berri and Rue de la Commune Est. The 5.21 km loop follows Route verte and the canal before returning through Old Montréal via McGill, Notre-Dame and Saint-Paul. The 9.10 km point-to-point climb uses Route verte, Avenue du Mont-Royal, Voie Camillien-Houde and Chemin Olmsted. The two Berri links belong to both courses. See the [overlay](../../docs/montreal-corridors.jpg) or use the distance buttons in the terrain preview.
+
+The graph has 144 edges and 144 nodes in one component, no unused segments and no detected interior crossings or overlaps. Each course lists +1 for forward and −1 for reverse traversal relative to edge geometry. Bidirectional travel applies to the game only. Real cycling access, permitted direction and seasonal restrictions remain unknown. No bridge deck or road grade corrections are applied here.

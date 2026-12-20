@@ -29,6 +29,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       const graph=await (await fetch('../roads.json')).json();
       const grid=decode(await (await fetch('../terrain.bin')).arrayBuffer());
       const shore=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src='../shore.png';});
+      const {registry,shoreMask}=await import('../landmarks.mjs');
+      const wet=shoreMask(shore);
+      const quay=registry(graph,grid,wet).find(p=>p.id==='quay-beacon');
+      let waterDistance=Infinity;
+      for(let x=Math.round(quay.x/3)-5;x<=Math.round(quay.x/3)+5;x++)
+        for(let z=Math.round(quay.z/3)-5;z<=Math.round(quay.z/3)+5;z++)
+          if(wet(3*x,3*z))waterDistance=Math.min(waterDistance,Math.hypot(3*x-quay.x,3*z-quay.z));
+      if(!(waterDistance>quay.radius && waterDistance<15))throw Error('Beacon left the shoreline');
       const canvas=document.createElement('canvas');canvas.style.cssText='position:fixed;inset:0;width:100vw;height:100vh';document.body.replaceChildren(canvas);
       const view=await createStreetView(THREE,canvas,{graph,grid,shore}),p=view.population;
       const checkCanvas=document.createElement('canvas');
@@ -57,7 +65,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       if(clearance<6||reserveMargin<0)throw Error('Unsafe population');
       window.review={view,canvas,grid,pose,legs,length};
       const distances=[];for(let at=0;at<length;at+=5){const pos=pose(at);distances.push(Math.min(...p.buildings.map(b=>Math.hypot(b.x-pos.x,b.z-pos.z))));}
-      return {repeatIdentical:true,within60Metres:distances.filter(d=>d<=60).length/distances.length,maxDistanceToFacade:Math.max(...distances),buildings:p.buildings.length,fixed:p.fixed.map(f=>f.sourceId),rejects:p.rejects,reservations:p.reserves,
+      return {waterDistance,repeatIdentical:true,within60Metres:distances.filter(d=>d<=60).length/distances.length,maxDistanceToFacade:Math.max(...distances),buildings:p.buildings.length,fixed:p.fixed.map(f=>f.sourceId),rejects:p.rejects,reservations:p.reserves,
         clearance,reserveMargin,length,streets:Object.fromEntries([...new Set(p.buildings.map(b=>b.street))].map(s=>[s,p.buildings.filter(b=>b.street===s).length]))};
     });
     await page.setViewportSize({width:844,height:390});
@@ -76,7 +84,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       await page.evaluate(at=>review.view.draw(review.pose(at)),at);
       const name='loop-'+String(at).padStart(4,'0')+'.png';await page.screenshot({path:path.join(out,name)});captures.push(name);
     }
-    for(const [name,road] of [['saint-paul','aq-97-455372'],['mcgill','aq-97-430456'],['place-armes','aq-85-88215'],['bonsecours','aq-97-547777']])for(const sign of [1,-1]) {
+    for(const [name,road] of [['quay','aq-16-23723'],['saint-paul','aq-97-455372'],['mcgill','aq-97-430456'],['place-armes','aq-85-88215'],['bonsecours','aq-97-547777']])for(const sign of [1,-1]) {
       await page.evaluate(({road,sign})=>{const l=review.legs.find(l=>l.road===road);review.view.draw(review.pose(l.at+l.len*.25,sign));},{road,sign});
       const file=name+(sign===1?'-forward.png':'-reverse.png');await page.screenshot({path:path.join(out,file)});captures.push(file);
     }

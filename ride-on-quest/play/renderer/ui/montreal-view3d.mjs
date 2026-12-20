@@ -1,3 +1,4 @@
+import {registry,shoreMask,mountLandmarks} from '../../montreal/landmarks.mjs';
 import { routeOverlay } from './corridors.mjs';
 import { loadGrid, cell, side, span, triangles, detail } from '../montreal-grid.mjs';
 
@@ -70,6 +71,10 @@ export async function createTerrain(T, canvas) {
   // A cut face follows the same boundary vertices as the active terrain.
   const walls = new T.BufferGeometry();
   scene.add(new T.Mesh(walls, new T.MeshBasicMaterial({color: 0x827e69, side: T.DoubleSide})));
+  const wet = shoreMask(shore.image);
+  const landmarks = registry(graph, grid, wet);
+  const updateLandmarks = mountLandmarks(T, scene, landmarks, relief);
+
   function rebuild(levels) {
     const indices = triangles(levels);
     geometry.setIndex(indices);
@@ -117,6 +122,7 @@ export async function createTerrain(T, canvas) {
     const radius = 13000 * Math.cos(pitch);
     camera.position.set(x + radius * Math.sin(yaw), y + 13000 * Math.sin(pitch), z + radius * Math.cos(yaw));
     camera.lookAt(x, y, z);
+    updateLandmarks(x,z);
     renderer.render(scene, camera);
     return {
       scale, near: levels.filter(Boolean).length,
@@ -127,5 +133,5 @@ export async function createTerrain(T, canvas) {
       }
     };
   }
-  return {draw, graph, grid, shore:shore.image, courses: graph.courses};
+  return {draw, graph, grid, wet, shore:shore.image, courses: graph.courses};
 }

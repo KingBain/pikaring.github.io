@@ -153,6 +153,16 @@ OVERVIEW = PILOT + [
 ]
 
 
+def open_surfaces(source, work, offline):
+    archive = geo.fetch(source["archiveUrl"], source["archiveSha256"], work / "raw/00.zip", offline)
+    db = gdal.OpenEx(f"/vsizip/{archive}/{source['database']}", gdal.OF_VECTOR,
+                     allowed_drivers=["OpenFileGDB"])
+    layer = db.GetLayerByName(source["layer"])
+    if layer is None:
+        raise ValueError("Missing GRHQ surface layer")
+    return db, layer
+
+
 def build(work, offline=False):
     versions = geo.check_versions()
     work = work.resolve()
@@ -162,12 +172,7 @@ def build(work, offline=False):
     source = next(s for s in manifest["sources"] if s["id"] == "grhq")
     if manifest["pilot"]["crs"] != "OGC:CRS84":
         raise ValueError("Expected longitude/latitude pilot bounds")
-    archive = geo.fetch(source["archiveUrl"], source["archiveSha256"], work / "raw/00.zip", offline)
-    db = gdal.OpenEx(f"/vsizip/{archive}/{source['database']}", gdal.OF_VECTOR,
-                     allowed_drivers=["OpenFileGDB"])
-    layer = db.GetLayerByName(source["layer"])
-    if layer is None:
-        raise ValueError("Missing GRHQ surface layer")
+    db, layer = open_surfaces(source, work, offline)
     report = dict(versions=versions, source=source, classes={"land": 0, "water": 1}, masks={})
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         stage = Path(tmp)

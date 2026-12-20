@@ -75,12 +75,15 @@ def crs(code):
 class Grid:
     """NW origin at the first sample centre. East = +column, south = +row."""
 
-    def __init__(self, bounds, cell=1):
+    def __init__(self, bounds, cell=1, *, projected=False):
         if not math.isfinite(cell) or cell <= 0:
             raise ValueError("Cell size must be positive")
         self.forward = osr.CoordinateTransformation(crs(4326), crs(2950))
         self.inverse = osr.CoordinateTransformation(crs(2950), crs(4326))
-        west, south, east, north = self.forward.TransformBounds(*bounds, 21)
+        if projected:
+            west, south, east, north = bounds
+        else:
+            west, south, east, north = self.forward.TransformBounds(*bounds, 21)
         self.left, self.top = math.floor(west), math.ceil(north)
         self.cell = cell
         self.cols = math.ceil((east - self.left) / cell)

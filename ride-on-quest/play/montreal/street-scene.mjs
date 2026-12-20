@@ -17,7 +17,7 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
   return {graph,grid,shore,footprint,landmarks,population,groups,atlas};
 }
 
-export function mountStreet(T,parent,assets) {
+export function mountStreet(T,parent,assets,courseId='old-port') {
   const {graph,grid,shore,footprint,landmarks,groups}=assets;
   const scene=new T.Group();
   parent.add(scene);
@@ -31,15 +31,21 @@ export function mountStreet(T,parent,assets) {
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=2048;
   const roadContext=roadCanvas.getContext('2d');
   const roadTexture=new T.CanvasTexture(roadCanvas);roadTexture.flipY=false;roadTexture.minFilter=T.LinearFilter;roadTexture.generateMipmaps=false;
-  const groundMaterial=new T.ShaderMaterial({uniforms:{shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
-    vertexShader:`varying vec2 p; varying vec3 norm; varying float depth;
-      void main(){p=position.xz;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:`uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth;
+  const groundMaterial=new T.ShaderMaterial({uniforms:{night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
+    vertexShader:`varying vec2 p; varying vec3 norm; varying float depth,vHeight;
+      void main(){p=position.xz;vHeight=position.y;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
       void main(){float wet=texture2D(shore,(p/3.+.5)/2001.).r;
       float light=.83+.17*dot(normalize(norm),normalize(vec3(-.4,1.,-.4)));
       vec3 color=mix(vec3(.79,.76,.65)*light,vec3(.20,.49,.52),wet);
+      color=mix(color,vec3(.27,.42,.27)*light,smoothstep(65.,120.,vHeight));
       vec4 ink=texture2D(roads,(p-origin)/extent);color=mix(color,ink.rgb,ink.a);
-      gl_FragColor=vec4(mix(color,vec3(.72,.80,.77),smoothstep(140.,250.,depth)),1.);}`});
+      if(night) {
+        color*=vec3(.23,.32,.49);
+        if(ink.a>.5)color+=vec3(.07,.08,.09)+vec3(.55,.32,.09)*smoothstep(.06,.16,ink.r-ink.g);
+      }
+      vec3 sky=night?vec3(.055,.106,.21):vec3(.72,.80,.77);
+      gl_FragColor=vec4(mix(color,sky,smoothstep(140.,250.,depth)),1.);}`});
   let patch,patchKey='';
   function groundPatch(x,z) {
     const c=Math.floor(x/100)*4,r=Math.floor(z/100)*4,key=c+':'+r;
@@ -59,7 +65,7 @@ export function mountStreet(T,parent,assets) {
     roadContext.clearRect(0,0,2048,2048);roadContext.save();roadContext.scale(2,2);roadContext.translate(-ox,-oz);
     roadContext.lineJoin=roadContext.lineCap='round';
     // Paint unions in layers so junction curbs never cover crossing pavement.
-    const course=new Set(graph.courses.find(c=>c.id==='old-port').roads);
+    const course=new Set(graph.courses.find(c=>c.id===courseId).roads);
     for(const [width,color,routeOnly] of [[11.6,'#dcd2b8',false],[7.2,'#718279',false],[.6,'#d5a46a',true]]) {
       roadContext.strokeStyle=color;roadContext.lineWidth=width;
       for(const e of graph.roads.edges) {
@@ -70,7 +76,8 @@ export function mountStreet(T,parent,assets) {
     roadContext.restore();roadTexture.needsUpdate=true;
   }
   const cache=new Map();let switches=0;
-  function update(x,z) {
+  function update(x,z,night=false) {
+    groundMaterial.uniforms.night.value=night;
     groundPatch(x,z);
     for(const [key,buildings] of groups) {
       const distance=Math.min(...buildings.map(b=>Math.hypot(b.x-x,b.z-z)));
@@ -85,7 +92,7 @@ export function mountStreet(T,parent,assets) {
         scene.add(item.mesh);cache.set(key,item);
       }
     }
-    updateLandmarks(x,z);
+    updateLandmarks(x,z,undefined,night);
   }
   return {update,stats:()=>({chunks:cache.size,switches}),dispose(){
     parent.remove(scene);

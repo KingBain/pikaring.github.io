@@ -30,3 +30,23 @@ node tests/pilot-buildings-browser.cjs http://127.0.0.1:3000 /tmp/landmark-revie
 ```
 
 See [Old Montréal from the saddle](old-montreal-landmarks.md) for the four architectural models, placement comparisons and animation measurements. Long buildings can set halfX and halfZ in metres within radius to reserve a tighter axis-aligned rectangle.
+
+## Skyline review for #38
+
+Select Night ride before starting or while paused. Mount Royal starts in map view. Choose Street view to see the climb at rider height. The map retains the lookout label while street view uses the stop cue above the Cross.
+
+The original steel lattice model follows the [Mount Royal Cross](https://en.wikipedia.org/wiki/Mount_Royal_Cross) dimensions of 31.4 m by 11 m with steady white lighting. It stands 30 m east and 45 m north of the turnaround to remain visible over the crest. The [Farine Five Roses sign](https://en.wikipedia.org/wiki/Farine_Five_Roses) uses original red tube lettering above a simplified mill on dry ground across the canal bend. The 27 m frame and 32 m total height are authored estimates. Both references were consulted 20 December 2026. No external art was imported. Both models use two draws each, with simplified geometry beyond 125 and 135 m respectively and a 245 m cutoff. Only the tubes bypass night fog.
+
+| Day | Night |
+| --- | --- |
+| ![Climb](landmark-views/climb-day.png) | ![Climb](landmark-views/climb-night.png) |
+| ![Canal](landmark-views/canal-day.png) | ![Canal](landmark-views/canal-night.png) |
+| ![West](landmark-views/canal-west-day.png) | ![West](landmark-views/canal-west-night.png) |
+
+Run `node tests/skyline-browser.cjs http://127.0.0.1:3001 /tmp/skyline` against the static site with Playwright and Chromium. Synthetic resume points on both canal approaches and 65 m below the lookout were checked at 844 × 390 in software WebGL. The red lettering is clearer on the southbound approach. The reverse view is oblique. No physical device measurements.
+
+### Original game after #88
+
+At `/?world=montreal` the shared street scene follows the game's sky clock. The pilot retains its Night ride checkbox and Mount Royal climb. The browser test moves a simulated rider to the canal in Free Ride and sets the existing clock override to noon and midnight. It checks the sign lighting and verifies that the ride uses a single canvas.
+
+[Noon](landmark-views/game-canal-day.png) · [Midnight](landmark-views/game-canal-night.png)

@@ -1,3 +1,4 @@
+import {skyline} from '../assets/landmark/skyline.mjs';
 import {architecture} from '../assets/landmark/architecture.mjs';
 import * as core from '../renderer/game/landmarks.js';
 import {models,placements} from '../assets/landmark/montreal.mjs';
@@ -33,6 +34,7 @@ export function registry(graph,grid,wet,fixed=[],list=placements) {
 }
 
 function model(T,spec) {
+  if(spec.type==='skyline')return skyline(T,spec.name,spec.far);
   if(spec.type==='architecture')return architecture(T,spec.name,spec.far);
   const group=new T.Group();
   function add(geometry,color,x,y,z) {
@@ -67,7 +69,19 @@ export function mountLandmarks(T,scene,entries,relief=1) {
     scene.add(root);
     return {p,root};
   });
-  return (x,z,seconds=performance.now()/1000)=>{
+  let previousNight;
+  return (x,z,seconds=performance.now()/1000,night=false)=>{
+    if(previousNight!==night) {
+      for(const {root} of items)for(const variant of root.children) {
+        variant.traverse(o=>{
+          if(!o.material)return;
+          const day=o.userData.dayColor??=o.material.color.clone();
+          o.material.color.copy(day).multiplyScalar(night?.22:1);
+        });
+        variant.userData.illuminate?.(night);
+      }
+      previousNight=night;
+    }
     for(const {p,root} of items) {
       const distance=Math.hypot(x-p.x,z-p.z);
       root.visible=distance<=p.visibleTo;

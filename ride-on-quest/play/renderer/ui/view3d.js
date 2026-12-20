@@ -1349,8 +1349,8 @@
         camera.position.copy(camAt); camera.lookAt(camLook);
       }
       root.__rq.camInHouse = featView ? featView.near(camPos.x, camPos.z, 0.5) : 0;   // テスト用：カメラが家（の壁から 0.5 m 以内）にあるか
-      if (street) street.update(here.x,here.z);
       cave(dt, camPos, here);
+      if (street) street.update(here.x,here.z,lastNight > .5);
       if (draw) renderer.render(scene, camera);
     }
     function dispose() {

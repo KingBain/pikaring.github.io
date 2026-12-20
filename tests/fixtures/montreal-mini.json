@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "worldId": "montreal",
+  "revision": "synthetic-1",
+  "island": {
+    "lat0": 45.50, "lon0": -73.56,
+    "lat1": 45.4982, "lon1": -73.55744,
+    "rows": 3, "cols": 3, "cell": 100,
+    "verticalDatum": "synthetic",
+    "elev": [[10, 11, 12], [10, 11, 12], [10, 11, 12]],
+    "water": [[false, false, false], [false, false, false], [true, false, false]]
+  },
+  "roads": {
+    "nodes": { "port": [0, 0], "market": [0, 2], "quay": [2, 2] },
+    "edges": [
+      { "id": "north", "a": "port", "b": "market", "pts": [[0, 0], [0, 2]] },
+      { "id": "east", "a": "market", "b": "quay", "pts": [[0, 2], [2, 2]] },
+      { "id": "diagonal", "a": "port", "b": "quay", "pts": [[0, 0], [1, 1], [2, 2]] }
+    ]
+  },
+  "courses": [
+    { "id": "port-loop", "start": "port", "end": "port", "loop": true,
+      "roads": ["north", "east", "diagonal"] }
+  ],
+  "roles": { "default": "port-loop", "race": "port-loop", "trial": "port-loop" },
+  "trialStarts": ["port", "quay"],
+  "places": { "old-port": [0, 0] },
+  "landmarks": [{ "id": "clock", "kind": "tower", "at": [0.5, 1] }],
+  "features": []
+}

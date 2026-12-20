@@ -40,6 +40,31 @@ fs.mkdirSync(out,{recursive:true});
         await page.screenshot({path:path.join(out,name+(night?'-night':'-day')+'.png')});
       }
     }
+    // Use the original game's clock and camera on the same canal approach.
+    await page.goto(base+'/?world=montreal');
+    await page.evaluate(()=>localStorage.setItem('rq.lang','en'));
+    await page.fill('#pin','4567');
+    await page.click('.free-btn');
+    await page.click('.go-btn');
+    await page.click('.ask-sim');
+    await page.waitForFunction(()=>window.__rq?.scene && __rq.ride);
+    await page.evaluate(()=>{
+      const r=__rq.ride;
+      RQ.ride.relocate(r,{road:r.net.byName.get('aq-16-15282'),dir:1,s:20},r.plan);
+      __rq.hour=12;
+    });
+    await page.waitForFunction(()=>__rq.camera.position.z>4600);
+    for(const night of [false,true]) {
+      await page.evaluate(night=>{__rq.hour=night?0:12;},night);
+      await page.waitForFunction(night=>{
+        const mill=__rq.scene.getObjectByName('five-roses');
+        const variant=mill?.children.find(c=>c.visible);
+        return mill?.visible && variant && variant.children[1].material.fog===!night;
+      },night);
+      await page.screenshot({path:path.join(out,'game-canal-'+(night?'night':'day')+'.png')});
+    }
+    assert.equal(await page.locator('.ride3d canvas').count(),1);
+    assert.deepEqual(await page.evaluate(()=>__rq.errors),[]);
     assert.deepEqual(errors,[]);
     console.log(browser.version(),'Skyline checks passed');
   } finally {await browser.close();}

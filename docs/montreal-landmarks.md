@@ -44,3 +44,9 @@ The original steel lattice model follows the [Mount Royal Cross](https://en.wiki
 | ![West](landmark-views/canal-west-day.png) | ![West](landmark-views/canal-west-night.png) |
 
 Run `node tests/skyline-browser.cjs http://127.0.0.1:3001 /tmp/skyline` against the static site with Playwright and Chromium. Synthetic resume points on both canal approaches and 65 m below the lookout were checked at 844 × 390 in software WebGL. The red lettering is clearer on the southbound approach. The reverse view is oblique. No physical device measurements.
+
+### Original game after #88
+
+At `/?world=montreal` the shared street scene follows the game's sky clock. The pilot retains its Night ride checkbox and Mount Royal climb. The browser test moves a simulated rider to the canal in Free Ride and sets the existing clock override to noon and midnight. It checks the sign lighting and verifies that the ride uses a single canvas.
+
+[Noon](landmark-views/game-canal-day.png) · [Midnight](landmark-views/game-canal-night.png)

@@ -17,9 +17,11 @@
     const HERO_H = root.__rq && root.__rq.heroH > 0 ? root.__rq.heroH : HERO_H0, HS = HERO_H / HERO_BASE;
     // 見た目の坂はオーバーに（2026-10-20 ユーザー判断）：地形の高さを VIEW_UP 倍にして描く。速さと記録にはコースの標高を使う
     const R = isl.rows, C = isl.cols, cell = isl.cell, vs = isl.vScale * VIEW_UP;
+    const city = root.RQ.montreal;
     const mPerLon = 111320 * Math.cos(isl.lat0 * Math.PI / 180);
     // 緯度経度 → 3D の座標（x＝東、z＝南、y＝高さ）
-    const toX = lon => (lon - isl.lon0) * mPerLon, toZ = lat => (isl.lat0 - lat) * 111320;
+    const toX = lon => (lon - isl.lon0) * (city ? (C-1)*cell/(isl.lon1-isl.lon0) : mPerLon),
+      toZ = lat => (isl.lat0 - lat) * (city ? (R-1)*cell/(isl.lat0-isl.lat1) : 111320);
     // 地形の高さ。地形の面（格子の頂点を b–d の対角で2つの三角形に割ったもの）の上の高さをそのまま返す（面とずれない。道や家が浮いたり埋まったりしない）。
     // 道の高さは均してあり尾根で地面より低くなるので、見た目は地形の高さに合わせる。海のマスは 0（地形の面は -4 まで沈める）
     // 面の上の高さ。vf(行, 列) が格子の頂点の高さ
@@ -33,7 +35,7 @@
     // 海岸線をなめらかにする（2026-10-25 ユーザー指摘：海岸線がギザギザで機械的）。標高の格子（14 m）の陸・海の境目が階段・まっすぐな線のまま出るので、
     // 陸の分布をぼかした値（mb）に、ゆるい波（波長 60〜100 m）を足して、岸の近くの海のマスの高さを持ち上げ、岸の線を曲げる。陸のマスは下げない（岸が陸の側へは動かない）。
     // 描く面（地形の頂点）の高さ SM。海のマスは -4、岸のそばだけ SM で浅く持ち上がる。陸の高さ・道・物を置く高さ（gridG）は変えない
-    const SM = (() => {
+    const SM = city ? null : (() => {
       const N = R * C, m0 = new Float32Array(N), eh = new Float32Array(N), out = new Float32Array(N);
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const e = isl.elev[r][c], i = r * C + c; m0[i] = e >= 0 ? 1 : 0; eh[i] = e >= 0 ? e * vs : 0; out[i] = e < 0 ? -4 : e * vs; }
       const K = [], SG = 1.1; for (let d = -3; d <= 3; d++) K.push(Math.exp(-d * d / (2 * SG * SG)));
@@ -68,6 +70,7 @@
     const TUNH = new Map();   // 地面の下をくぐるトンネルの道の点（6 m ごとの箱に入れる）：{ x, z, y }。そのそば 5.5 m では、groundY が道の面（地面の下）の高さを返す（2026-10-24）
     const BRZ = [];   // 運河を渡る石のアーチ橋の区間（東の街）：{ x, z, tx, tz（道の向き）, half（半分の長さ m）, deck, hump }。橋の上では、道・主人公・ゴーストの高さが橋の面になる
     function groundY(x, z) {
+      if (city) return city.groundAt(x,z);
       for (let i = 0; i < BRZ.length; i++) { const b = BRZ[i], dx = x - b.x, dz = z - b.z, al = dx * b.tx + dz * b.tz; if (al > -b.half && al < b.half && Math.abs(-dx * b.tz + dz * b.tx) < 5) { const u = al / b.half; return b.deck + b.hump * (1 - u * u); } }
       if (TUNH.size) {
         const bx = Math.floor(x / 6), bz = Math.floor(z / 6); let b1 = null, d1 = 30.25, b2 = null, d2 = 1e9;
@@ -299,6 +302,23 @@
     const lavaLight = new T.PointLight(0xff6020, 0, 16, 1); scene.add(lavaLight);
 
     // 本物の標高での斜面の急さ（となりのマスとの差 ÷ 距離）
+    const liftS = (roadId, s) => {
+      for (const o of net.overpasses || []) { if (o.road !== roadId) continue; const ds = Math.abs(s - o.s); if (ds >= o.half) continue; const t = ds <= 9 ? 0 : (ds - 9) / (o.half - 9); return o.lift * (1 - t * t * (3 - 2 * t)); }
+      return 0;
+    };
+    root.__rq.liftS = liftS;
+    let forestNear = () => 0;   // 森の道のカメラ用（下で作る）
+    const built = [];   // 建てた物の場所（テスト用に __rq.built で見せる。足もとが斜面に合っているか確かめる）
+    let featView = null;   // 湖・川・橋・温泉（湯気の動き）
+    let lighthouse = null, castleLight = null, volcFx = null, lastNight = 0;   // 灯台の灯と光の筋（update(dt, S)）
+    const placeAt = name => { const p = (root.RQ.mapData.places || {})[name]; return p && { x: p[1] * cell, z: p[0] * cell }; };
+    let lmView = null;
+    const street = city && city.mount(scene);
+    let SL, SEAU;
+    if (street) {
+      scene.fog.far=250;
+      renderer.outputEncoding=T.sRGBEncoding;
+    } else {
     const E = (r, c) => Math.max(0, isl.elev[Math.max(0, Math.min(R - 1, r))][Math.max(0, Math.min(C - 1, c))]);
     const slope = (r, c) => Math.max(Math.abs(E(r, c + 1) - E(r, c - 1)), Math.abs(E(r + 1, c) - E(r - 1, c))) / (2 * cell);
     // 地形：格子の頂点に高さと色。海のマスは少し沈めて浜が水に入るようにする
@@ -551,7 +571,7 @@
     }
     const seaTex = new T.DataTexture(seaDepth, C, R, T.RedFormat, T.UnsignedByteType);
     seaTex.minFilter = seaTex.magFilter = T.LinearFilter; seaTex.unpackAlignment = 1; seaTex.needsUpdate = true;
-    const SEAU = { uTime: GU.uTime, uDepth: { value: seaTex }, uGrid: { value: new T.Vector3(cell, C, R) }, uSeaMul: { value: new T.Color(1, 1, 1) },
+    SEAU = { uTime: GU.uTime, uDepth: { value: seaTex }, uGrid: { value: new T.Vector3(cell, C, R) }, uSeaMul: { value: new T.Color(1, 1, 1) },
       uGlintDir: { value: new T.Vector3(1, 0, 0) }, uGlintCol: { value: new T.Color(1, 1, 1) }, uGlint: { value: 0 } };
     {
       const mat = new T.MeshLambertMaterial({ color: SEA });
@@ -595,7 +615,7 @@
     }
     // 海の生き物（魚影・跳ねる魚）。岸からの距離は、海のマスの距離の絵（seaM）から
     const seaAt = (x, z) => { const c = Math.round(x / cell), r = Math.round(z / cell); return c < 0 || r < 0 || c >= C || r >= R ? 160 : seaM[r * C + c]; };
-    const SL = root.RQ.sealife ? root.RQ.sealife.create(T, scene, { light, seaAt }) : null;
+    SL = root.RQ.sealife ? root.RQ.sealife.create(T, scene, { light, seaAt }) : null;
     // テスト用：トンネルの中（口から 20 m 以上入った所）の、筒の天井（道の面 + 7.7 m）から地形の面までの余り（m）の最小値。0 以上なら、地面が筒の中に入りこんでいない
     root.__rq.tunnelClear = () => { let worst = 1e9; const TB = [[-5, 4], [-4.2, 5.9], [-2.4, 7.2], [0, 7.7], [2.4, 7.2], [4.2, 5.9], [5, 4]];
       for (const l of TUNH.values()) for (const q of l) if (q.e > 20) for (const [u, v] of TB) { worst = Math.min(worst, groundMesh(q.x + u, q.z) - (q.y + v), groundMesh(q.x, q.z + u) - (q.y + v)); } return worst; };
@@ -631,11 +651,6 @@
     // 帯は 3 m ごとに細かく刻み、高さは中心の地面（道に合わせて切り盛りした面）に合わせる。左右は同じ高さ（横断面は水平）
     const P = [];   // 道の点（3D の座標）。物を置かない所の判定にも使う
     // 高架（立体交差。net.overpasses）：その前後で道の高さを持ち上げる量（3D の単位）。橋の上は一定、ふもとはなめらかに（見た目と、主人公・ゴーストの高さ）
-    const liftS = (roadId, s) => {
-      for (const o of net.overpasses || []) { if (o.road !== roadId) continue; const ds = Math.abs(s - o.s); if (ds >= o.half) continue; const t = ds <= 9 ? 0 : (ds - 9) / (o.half - 9); return o.lift * (1 - t * t * (3 - 2 * t)); }
-      return 0;
-    };
-    root.__rq.liftS = liftS;
     const roadRibbon = (halfW, lift, out) => {
       for (const road of net.roads) {
         const Q = road.points.map(p => at3(p[0], p[1])), S = [[Q[0].x, Q[0].z]];   // S：刻み直した中心の点
@@ -750,7 +765,6 @@
     const onRoad = (x, z, k = 1) => { if (onFeature(x, z)) return true; for (let dx = -k; dx <= k; dx++) for (let dz = -k; dz <= k; dz++) if (near.has((Math.round(x / 6) + dx) + ',' + (Math.round(z / 6) + dz))) return true; return false; };
     const m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
     // 木：森の高さの帯（本物の標高 60〜450m）に植える。岩場には植えない。低いところは丸い広葉樹、高いところは針葉樹
-    let forestNear = () => 0;   // 森の道のカメラ用（下で作る）
     {
       const spots = [], round = [], dead = [];
       // 枯れ木（2026-10-29 試走の指摘 9「地面が茶色くなっているところは、枯れ木にして」→「普通の木より生えている数を減らす。うじゃうじゃ生やさない。全体の1割くらいで、地面が緑に近いあたりは三角の木にする」）：
@@ -884,10 +898,6 @@
     // 足もと：円の上の地面の低いほう・高いほう。建物の底はいちばん低いところまで埋め（浮かせない）、斜面がきつい所には建てない
     const reach = (x, z, r) => { let lo = groundY(x, z), hi = lo; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, y = groundY(x + Math.cos(a) * r, z + Math.sin(a) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
     const houseDet = [];   // 港の村の家（窓・扉を付けるための位置と向き）
-    const built = [];   // 建てた物の場所（テスト用に __rq.built で見せる。足もとが斜面に合っているか確かめる）
-    let featView = null;   // 湖・川・橋・温泉（湯気の動き）
-    let lighthouse = null, castleLight = null, volcFx = null, lastNight = 0;   // 灯台の灯と光の筋（update(dt, S)）
-    const placeAt = name => { const p = (root.RQ.mapData.places || {})[name]; return p && { x: p[1] * cell, z: p[0] * cell }; };
     {
       const wall = new T.BoxGeometry(5, 7.2, 4); wall.translate(0, -0.4, 0);   // 壁は地面の下へ4m伸ばして、斜面でも底が浮かないように
       const roof = new T.ConeGeometry(4.2, 2.6, 4); roof.rotateY(Math.PI / 4); roof.translate(0, 4.5, 0);
@@ -1020,7 +1030,6 @@
       }
     }
     // ランドマーク（docs/landmarks.md）：配置は RQ.landmarks.place、描くのは ui/landmark-view.js。失敗しても島は描く
-    let lmView = null;
     try {
       const LM = root.RQ.landmarks, LV = root.RQ.landmarkView;
       if (LM && LV && net.placed) lmView = LV.create(T, scene, { placed: net.placed, groundY, groundNat: null, windowMat, light, art: root.RQ.landmarkArt || {} });
@@ -1028,6 +1037,7 @@
     } catch (e) { console.warn('ランドマークを置けなかった', e); }
     // トンネルの中（2026-10-22 ユーザー要望：暗くて、流れ出た溶岩で光っている）：カメラが中に入るほど、空と霧を暗い赤黒に、日の光を消し、
     // 主人公のまわりを溶岩の照り返しで照らし、主人公の絵も赤みを帯びる。f：0（外）〜1（中）
+    } // island scenery
     const SKY_C = new T.Color(SKY), CAVE_C = new T.Color(0x140805), FOG_FAR = scene.fog.far, heroTint = new T.Color();
     // 時刻の空を、空・光・霧に反映する。時刻は走り始めからの経過（RQ.tod.sec に dt を足す。旅のはじめに app.js が 0 にする）。
     // テスト用：window.__rq.hour（0〜24）を入れると、その時刻に固定する
@@ -1040,7 +1050,7 @@
       hemi.color.copy(hemiSkyC.setRGB(...S.hemiSky)); hemi.groundColor.copy(hemiGroundC.setRGB(...S.hemiGround)); hemiBase = S.hemiI;
       const lead = S.night > 0.5 ? S.moonDir : S.sunDir; sun.color.copy(sunColC.setRGB(...S.sunCol)); sun.position.set(lead[0], lead[1] + 0.25, lead[2]); sunBase = S.sunI;
       // 海の色合いと光の筋（夜は暗い海に月の筋。昼は太陽のちらちら。夕方は少し染まる）
-      { const warm = S.glow * 0.5, nm = S.night; SEAU.uSeaMul.value.setRGB((1 + 0.1 * warm) * (1 - 0.62 * nm), (1 - 0.1 * warm) * (1 - 0.55 * nm), (1 - 0.22 * warm) * (1 - 0.22 * nm)); SEAU_PROXY.value.copy(SEAU.uSeaMul.value);
+      if (SEAU) { const warm = S.glow * 0.5, nm = S.night; SEAU.uSeaMul.value.setRGB((1 + 0.1 * warm) * (1 - 0.62 * nm), (1 - 0.1 * warm) * (1 - 0.55 * nm), (1 - 0.22 * warm) * (1 - 0.22 * nm)); SEAU_PROXY.value.copy(SEAU.uSeaMul.value);
         SEAU.uGlintDir.value.set(lead[0], lead[1], lead[2]); SEAU.uGlintCol.value.setRGB(...(nm > 0.5 ? [0.75, 0.85, 1.0] : [1.0, 0.92 - 0.2 * warm, 0.75 - 0.3 * warm]));
         SEAU.uGlint.value = nm > 0.5 ? S.moon * 1.0 : S.sun * (0.3 + 0.4 * Math.max(0, 1 - lead[1] * 1.5)); }
       return S;
@@ -1064,7 +1074,7 @@
       if (featView) featView.update(dt);
       if (lmView && lmView.setCave) lmView.setCave(f, SKY_C);   // 中から見た出口は、外の空の明るさ（2026-10-27 ユーザー指摘：出口が真っ暗）
       scene.background.copy(SKY_C).lerp(CAVE_C, f); scene.fog.color.copy(scene.background);
-      scene.fog.near = 250 - 242 * f; scene.fog.far = FOG_FAR - (FOG_FAR - 140) * f;
+      scene.fog.near = street ? 140 : 250 - 242 * f; scene.fog.far = FOG_FAR - (FOG_FAR - 140) * f;
       hemi.intensity = hemiBase * (1 - 0.92 * f); sun.intensity = sunBase * (1 - f);
       lavaLight.intensity = 0.9 * f; if (heroAt) lavaLight.position.copy(heroAt).add(new T.Vector3(0, 2.5, 0));
       hero.material.color.copy(heroTint.setRGB(1, 1 - 0.3 * f, 1 - 0.5 * f));
@@ -1171,7 +1181,7 @@
 
     // 火口の噴煙と溶岩（2026-10-24 ユーザー判断。鬼王の板の代わり）：寛保岳の火口（行 101・列 115。標高の窪み）と、江良岳の頂（城の東 26 m）。
     // 噴煙＝灰〜白のドットの塊が、もくもく上がって風で流れ、ふくらんで薄れる。溶岩＝火口のふちから赤〜橙の粒がときどき噴き上がって落ちる。夜は溶岩が強く光り、噴煙の下側が赤く照らされる。板だけ（光源は増やさない）
-    {
+    if (!street) {
       const mkTex = (draw) => { const cv = document.createElement('canvas'); cv.width = cv.height = 16; draw(cv.getContext('2d')); const t = new T.CanvasTexture(cv); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; return t; };
       const puffTex = mkTex(c => { c.fillStyle = '#fff';
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const dx = x - 7.5, dy = y - 7.5, d = Math.hypot(dx, dy) + (((x * 7 + y * 13) % 5) - 2) * 0.35; if (d < 7.2) { c.globalAlpha = d < 4.5 ? 1 : 0.75; c.fillRect(x, y, 1, 1); } } });
@@ -1289,6 +1299,7 @@
         hero.center.set(0.5, H3.pad); hero.scale.set(H3.w, H3.h, 1); hero.position.copy(here).add(new T.Vector3(0, 0.6 * HS, 0));   // 足の裏は、今の板の足もとと同じ高さ（板は here + 0.6·HS。2026-10-26 ユーザー指摘：地面に埋まって見える）
       } else if (h3Was) { hero.center.set(0.5, 0); }
       h3Was = use3;
+      if (street) hero.position.y -= .6 * HS; // The city road is painted directly on the ground.
       const sh = heroShadow, wp = moving ? SPR.walkPose(crank) : { h: 1 }, wh = 0.5 + (wp.h - 0.5) * amp;   // 影も弾みに合わせる
       sh.position.copy(here).add(new T.Vector3(0, 0.12, 0)); sh.scale.set(HERO_H * (0.5 - 0.1 * wh), HERO_H * 0.12, 1); sh.material.opacity = 0.45 - 0.2 * wh;
       root.__rq.heroGait = { running: heroRunning, kmh, canRun: heroRun };   // テスト用
@@ -1339,10 +1350,12 @@
       }
       root.__rq.camInHouse = featView ? featView.near(camPos.x, camPos.z, 0.5) : 0;   // テスト用：カメラが家（の壁から 0.5 m 以内）にあるか
       cave(dt, camPos, here);
+      if (street) street.update(here.x,here.z,lastNight > .5);
       if (draw) renderer.render(scene, camera);
     }
     function dispose() {
       gone = true; ro.disconnect();
+      if (street) street.dispose();
       // 材質は配列のこともある（面ごとに違う材質の箱。features-view.js の城下町）。配列の .map は Array の関数なので、1つずつ片付ける
       const free = m => { if (!m) return; if (m.map && m.map.isTexture) m.map.dispose(); m.dispose(); };
       scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach(free); else free(o.material); });

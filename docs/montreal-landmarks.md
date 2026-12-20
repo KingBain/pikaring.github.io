@@ -28,3 +28,5 @@ Run from the root with Node 24. The optional second command needs Playwright, Ch
 node --test tests/landmark-registry.test.mjs tests/pilot-buildings.test.mjs
 node tests/pilot-buildings-browser.cjs http://127.0.0.1:3000 /tmp/landmark-review
 ```
+
+See [Old Montréal from the saddle](old-montreal-landmarks.md) for the four architectural models, placement comparisons and animation measurements. Long buildings can set halfX and halfZ in metres within radius to reserve a tighter axis-aligned rectangle.

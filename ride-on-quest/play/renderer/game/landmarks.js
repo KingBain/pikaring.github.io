@@ -199,8 +199,11 @@
       const x = metres(1)+p.east, z = metres(0)+p.south;
       const y = groundAt(x,z)+p.groundOffset;
       if (!Number.isFinite(y)) throw Error('Missing ground: ' + p.id);
+      const {halfX=p.radius, halfZ=p.radius}=p;
+      if (![halfX,halfZ].every(v=>Number.isFinite(v) && v>0 && v<=p.radius))
+        throw Error('Invalid landmark bounds: '+p.id);
       const bounds = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) =>
-        [x+i*p.radius,z+j*p.radius]);
+        [x+i*halfX,z+j*halfZ]);
       return {...p,x,y,z,bounds};
     });
   }

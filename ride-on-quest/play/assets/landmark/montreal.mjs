@@ -3,6 +3,8 @@
 // Authored parts: [colour, width, height, depth, centre X, Y, Z] in metres.
 const red=0xb33d32, cream=0xffdf9b, iron=0x234554;
 export const models = {
+  ...Object.fromEntries(['basilica','market','clock','wheel'].flatMap(name=>
+    [false,true].map(far=>[name+(far?'Far':''),{type:'architecture',name,far}]))),
   beacon: {type:'authored', parts:[
     [iron,3,1.6,3,0,0,0], [red,1.8,6,1.8,0,3.7,0],
     [cream,1.84,1.3,1.84,0,4,0], [iron,2.8,.35,2.8,0,6.8,0],
@@ -22,5 +24,17 @@ export const placements = [
     model:'beacon', simplified:'beaconFar', simplifyAt:90, visibleTo:220},
   {id:'lookout-cairn', course:'mount-royal', anchor:'finish',
     east:-16, south:0, yaw:Math.PI/2, groundOffset:-.15, radius:2.2,
-    model:'cairn', simplified:'cairnFar', simplifyAt:100, visibleTo:240}
+    model:'cairn', simplified:'cairnFar', simplifyAt:100, visibleTo:240},
+  ...[
+    // Model, route edge, east, south, yaw, reservation half-width and half-depth.
+    ['basilica','aq-85-88215',-39.16,-20.06,1.097,18,18],
+    ['market','aq-97-547777',28.58,9.12,-1.880,15,28],
+    ['clock','aq-16-23726',27.43,9.42,-1.901,9,9],
+    ['wheel','aq-16-23724',28.14,10.41,-1.925,15,24]
+  ].map(([model,edge,east,south,yaw,halfX,halfZ])=>({
+    id:model,course:'old-port',anchor:'midpoint',edge,east,south,yaw,
+    groundOffset:0,radius:Math.max(halfX,halfZ),halfX,halfZ,
+    promenade:model==='wheel' || model==='clock',
+    model,simplified:model+'Far',simplifyAt:105,visibleTo:245
+  }))
 ];

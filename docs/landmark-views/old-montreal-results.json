@@ -1,0 +1,233 @@
+{
+  "browser": "156.0.8078.79",
+  "mode": "headless Chromium software WebGL; phone viewport and app-window emulation only",
+  "waterDistance": 8.155519603311255,
+  "repeatIdentical": true,
+  "within60Metres": 0.9731543624161074,
+  "maxDistanceToFacade": 78.72558643592554,
+  "buildings": 340,
+  "fixed": [
+    8575986
+  ],
+  "rejects": {
+    "road": 0,
+    "water": 22,
+    "space": 121,
+    "slope": 15,
+    "overlap": 22
+  },
+  "reservations": [
+    {
+      "kind": "landmark",
+      "id": "aq-16-23723",
+      "x": 4613.85,
+      "z": 3581.7,
+      "radius": 50
+    },
+    {
+      "kind": "landmark",
+      "id": "aq-85-88215",
+      "x": 4286.549999999999,
+      "z": 3608.7500000000005,
+      "radius": 50
+    },
+    {
+      "kind": "landmark",
+      "id": "aq-97-547777",
+      "x": 4759.900000000001,
+      "z": 2970.35,
+      "radius": 50
+    },
+    {
+      "kind": "turn",
+      "id": "aq-16-12368",
+      "x": 4902.6,
+      "z": 2778.5,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-16-23719",
+      "x": 4852.2,
+      "z": 2916,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-16-12672",
+      "x": 4685.7,
+      "z": 4451.9,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-463393",
+      "x": 4396.3,
+      "z": 4769.3,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-508184",
+      "x": 4412.3,
+      "z": 4669.599999999999,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-492235",
+      "x": 4418.099999999999,
+      "z": 4627.5,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-431220",
+      "x": 4378.3,
+      "z": 4604,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-430220",
+      "x": 4487.8,
+      "z": 4101,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-462166",
+      "x": 4382.7,
+      "z": 4045.6000000000004,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-112831",
+      "x": 4405,
+      "z": 4007.6,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-431921",
+      "x": 4083,
+      "z": 3850.2000000000003,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-92259",
+      "x": 4134.7,
+      "z": 3750.9,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-429721",
+      "x": 4194.700000000001,
+      "z": 3779.9999999999995,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-88222",
+      "x": 4453.2,
+      "z": 3302.4,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-109452",
+      "x": 4595.900000000001,
+      "z": 3373.8,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-97-479798",
+      "x": 4805.2,
+      "z": 2754.5,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-109718",
+      "x": 4872.5,
+      "z": 2758.7,
+      "radius": 22
+    },
+    {
+      "kind": "turn",
+      "id": "aq-85-109295",
+      "x": 4888.4,
+      "z": 2764,
+      "radius": 22
+    }
+  ],
+  "clearance": 7.499999999998459,
+  "reserveMargin": 0.24650722168823336,
+  "length": 5214.512231970088,
+  "streets": {
+    "Route verte - Axe 1": 113,
+    "Piste cyclable du canal de Lachine": 24,
+    "Boulevard Saint-Laurent": 8,
+    "Rue Berri": 2,
+    "Rue Notre-Dame Ouest": 38,
+    "Rue Saint-Jacques (Montréal)": 8,
+    "Rue Wellington": 50,
+    "Rue Dollard": 2,
+    "Rue McGill": 30,
+    "Rue Saint-Paul Est": 51,
+    "Rue des Soeurs-Grises": 10,
+    "Rue de la Commune Ouest": 2,
+    "Rue Smith": 2
+  },
+  "forwardSamples": 1043,
+  "maxTriangles": 24504,
+  "maxCalls": 15,
+  "maxChunks": 15,
+  "animation": {
+    "near": {
+      "medianMs": 0.0008999999994412064,
+      "p95BatchMeanMs": 0.0012000000001862645
+    },
+    "far": {
+      "medianMs": 0.0007999999998137355,
+      "p95BatchMeanMs": 0.000900000000372529
+    }
+  },
+  "reverseSamples": 1043,
+  "captures": [
+    "loop-0000.png",
+    "loop-0500.png",
+    "loop-1000.png",
+    "loop-1500.png",
+    "loop-2000.png",
+    "loop-2500.png",
+    "loop-3000.png",
+    "loop-3500.png",
+    "loop-4000.png",
+    "loop-4500.png",
+    "loop-5000.png",
+    "quay-forward.png",
+    "quay-reverse.png",
+    "saint-paul-forward.png",
+    "saint-paul-reverse.png",
+    "mcgill-forward.png",
+    "mcgill-reverse.png",
+    "place-armes-forward.png",
+    "place-armes-reverse.png",
+    "bonsecours-forward.png",
+    "bonsecours-reverse.png",
+    "basilica-forward.png",
+    "basilica-reverse.png",
+    "market-forward.png",
+    "market-reverse.png",
+    "clock-forward.png",
+    "clock-reverse.png",
+    "wheel-forward.png",
+    "wheel-reverse.png"
+  ],
+  "errors": []
+}

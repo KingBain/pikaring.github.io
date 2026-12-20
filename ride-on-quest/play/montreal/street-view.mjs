@@ -99,7 +99,7 @@ export async function createStreetView(T,canvas,{graph,grid,shore,wet=shoreMask(
     }};
   }
   return {draw,population,dispose(){
-    const materials=new Set();scene.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material);});
+    const materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material)materials.add(o.material);});
     for(const m of materials)m.dispose();atlas.dispose();shoreTexture.dispose();roadTexture.dispose();roadCanvas.width=roadCanvas.height=0;renderer.dispose();
   }};
 }

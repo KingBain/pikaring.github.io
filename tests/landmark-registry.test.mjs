@@ -40,7 +40,7 @@ test('a new reservation suppresses an ordinary building even outside cue clearin
   const target=original.buildings[0];
   const result=populate(graph,grid,dry,[fixed],[target]);
   assert.ok(!result.buildings.some(b=>overlap(b.bounds,target.bounds)));
-  assert.ok(!original.buildings.some(b=>entries.some(p=>overlap(b.bounds,p.bounds))));
+  assert.ok(!populate(graph,grid,dry,[fixed],entries).buildings.some(b=>entries.some(p=>overlap(b.bounds,p.bounds))));
 });
 
 test('both model types face the authored direction and switch exclusively at distance',()=>{
@@ -58,13 +58,57 @@ test('both model types face the authored direction and switch exclusively at dis
       root.updateMatrixWorld();
       const triangles=[];
       for(const child of root.children) {
-        const box=new T.Box3().setFromObject(child);
-        assert.ok(box.min.x>=p.x-p.radius && box.max.x<=p.x+p.radius);
-        assert.ok(box.min.z>=p.z-p.radius && box.max.z<=p.z+p.radius);
+        const box=new T.Box3().setFromObject(child,true);
+        assert.ok(box.min.x>=p.bounds[0][0] && box.max.x<=p.bounds[2][0]);
+        assert.ok(box.min.z>=p.bounds[0][1] && box.max.z<=p.bounds[2][1]);
         assert.ok(box.min.y<Math.min(...p.bounds.map(([x,z])=>groundAt(grid,x,z)*relief)));
-        triangles.push(child.children.reduce((n,m)=>n+m.geometry.index.count/3,0));
+        triangles.push(child.children.reduce((n,m)=>n+m.geometry.index.count*(m.isInstancedMesh?m.count:1)/3,0));
       }
       assert.ok(triangles[1]<triangles[0]);
     }
   }
+});
+
+test('Old Montréal silhouettes keep their scale and geometry budgets at both distances',()=>{
+  const scene=new T.Scene();
+  mountLandmarks(T,scene,entries);
+  for(const [id,height,calls] of [['basilica',38,1],['market',26,1],['clock',31,1],['wheel',44,3]]) {
+    const root=scene.getObjectByName(id);
+    root.updateMatrixWorld();
+    for(const variant of root.children) {
+      const box=new T.Box3().setFromObject(variant,true);
+      assert.ok(Math.abs(box.max.y-root.position.y-height)<1.1,id);
+      assert.equal(variant.children.length,calls);
+      for(const mesh of variant.children) {
+        assert.ok(mesh.geometry.index.count/3<1500);
+        assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+      }
+    }
+  }
+});
+
+test('wheel keeps cabins level, repeats in 180 seconds and skips inactive geometry',()=>{
+  const scene=new T.Scene(),update=mountLandmarks(T,scene,entries);
+  const p=entries.find(e=>e.id==='wheel');
+  const [near,far]=scene.getObjectByName('wheel').children;
+  const [rim,cabins]=near.children;
+  const first=new T.Matrix4();
+  const check=(time,x,y)=>{
+    update(p.x,p.z,time);
+    cabins.getMatrixAt(0,first);
+    assert.ok(Math.abs(first.elements[12]-x)<.001);
+    assert.ok(Math.abs(first.elements[13]-y)<.001);
+    assert.ok(first.setPosition(0,0,0).equals(new T.Matrix4()));
+  };
+  const a=Math.PI/36,x=20*Math.cos(a),y=20*Math.sin(a);
+  check(0,x,23+y);
+  check(45,-y,23+x);
+  assert.equal(rim.rotation.z,Math.PI/2);
+  check(180,x,23+y);
+  const version=cabins.instanceMatrix.version;
+  update(p.x+140,p.z,45);
+  assert.equal(far.children[0].rotation.z,Math.PI/2);
+  update(p.x+300,p.z,90);
+  assert.equal(far.children[0].rotation.z,Math.PI/2);
+  assert.equal(cabins.instanceMatrix.version,version);
 });

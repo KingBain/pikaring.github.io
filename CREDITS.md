@@ -60,3 +60,7 @@ packaged through the #33 exporter with estimated height and a flat roof. Its
 base is resampled on the actual terrain triangles; a limestone colour is applied
 at runtime. The [population guide](docs/montreal-street-population.md) records
 source separation, reproduction and validation.
+
+### Old Montréal landmarks (#37)
+
+Original Ride on Quest geometry and animation. Exterior references consulted on 20 December 2026 include [Notre-Dame Basilica](https://en.wikipedia.org/wiki/Notre-Dame_Basilica_(Montreal)), [Marché Bonsecours](https://www.marchebonsecours.qc.ca/en/), [Bonsecours Market](https://en.wikipedia.org/wiki/Bonsecours_Market), [Clock Tower](https://en.wikipedia.org/wiki/Montreal_Clock_Tower) and [La Grande Roue](https://lagranderouedemontreal.com/about-us/). Dimensions and placements are adapted for gameplay. No reference imagery or third-party models are bundled.

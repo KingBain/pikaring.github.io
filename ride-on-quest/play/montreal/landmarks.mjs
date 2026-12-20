@@ -1,3 +1,4 @@
+import {architecture} from '../assets/landmark/architecture.mjs';
 import * as core from '../renderer/game/landmarks.js';
 import {models,placements} from '../assets/landmark/montreal.mjs';
 import {groundAt,roadSegments,polygonDistance,overlap,policy} from './streets.mjs';
@@ -32,6 +33,7 @@ export function registry(graph,grid,wet,fixed=[],list=placements) {
 }
 
 function model(T,spec) {
+  if(spec.type==='architecture')return architecture(T,spec.name,spec.far);
   const group=new T.Group();
   function add(geometry,color,x,y,z) {
     const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color}));
@@ -65,12 +67,13 @@ export function mountLandmarks(T,scene,entries,relief=1) {
     scene.add(root);
     return {p,root};
   });
-  return (x,z)=>{
+  return (x,z,seconds=performance.now()/1000)=>{
     for(const {p,root} of items) {
       const distance=Math.hypot(x-p.x,z-p.z);
       root.visible=distance<=p.visibleTo;
       root.children[0].visible=distance<p.simplifyAt;
       root.children[1].visible=!root.children[0].visible;
+      if(root.visible)root.children[root.children[0].visible?0:1].userData.spin?.(seconds);
     }
   };
 }

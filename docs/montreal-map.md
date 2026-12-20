@@ -6,7 +6,7 @@ The [synthetic loop](../tests/fixtures/montreal-mini.json) is a complete example
 
 The target is one UTF-8 JSON object packaged locally as `window.RQ.mapData` before the game initializes. The importer owns projection, terrain preparation and asset conversion. Validate its JSON before writing the static bundle. No runtime mapping service or world selector is needed.
 
-The shipped game still uses the [original unversioned layout](island-dependency-audit.md). This document defines the target for #22 and #26. Do not feed the fixture to the existing renderer. The current road builder joins by name, assumes two exits after arrival and scales height by 0.2. The new adapter must resolve IDs, construct turn choices and use physical heights before cutover (#27–30). Keep this example in tests.
+The shipped game still uses the [original unversioned layout](island-dependency-audit.md). This document defines the target for #22 and #26. Do not feed the fixture to the existing renderer. The Montréal pilot resolves stable road IDs, supports urban turns and uses physical road heights. Keep this example in tests.
 
 ## Identity and compatibility
 
@@ -28,7 +28,7 @@ For #20, persist worldId, revision, road ID, distance from endpoint a and travel
 - `rows` and `cols` are integer sample counts of at least two. `cell` is the positive square sample spacing in metres. All grid positions use fractional `[row, column]` within inclusive bounds from `[0, 0]` to `[rows - 1, cols - 1]`.
 - The local origin is the northwest sample. Three.js uses x east, z south and y up, in metres. Compute x as column × cell and z as row × cell. For geographic output, interpolate latitude by row / (rows − 1) and longitude by column / (cols − 1) between the respective bounds. Verify projection error at control points when importing real data (#22). This linear mapping is an approximation.
 - `elev` and `water` are rows × cols matrices. Elevation is a finite physical height in metres relative to the named `verticalDatum`. Use the same datum throughout a release. Resolve missing heights before export. The boolean mask marks water explicitly, including water above sea level. Never infer it from an elevation threshold.
-- Measure road distance along the horizontal polyline in metres. Grade is signed rise divided by horizontal run in travel direction (0.05 means 5%). Keep rendering exaggeration out of physics, ascent and FIT exports. Bridge deck corrections and road profile generation belong to #29.
+- Measure road distance along the horizontal polyline in metres. Grade is signed rise divided by horizontal run in travel direction (0.05 means 5%). Keep rendering exaggeration out of physics, ascent and FIT exports.
 
 ## Graph and route selection
 
@@ -56,3 +56,11 @@ node --test tests/map-contract.test.cjs
 The CLI reads JSON as data. Invalid JSON, a missing file or a failed check returns exit code 1 and reports the first failure on stderr. Removing the market node gives `road north.b unknown node market`. The validator never edits the input. The future build must stop before replacing the last valid artifact. At runtime a failed validation should disable ride startup and show a map error without touching saves.
 
 The validator checks required fields and tolerates extra metadata. It cannot detect duplicate object keys after JSON parsing, verify the real-world accuracy of coordinates, confirm asset availability or guarantee global graph reachability. Check these during generation. The validator is currently a development tool and is not yet wired into Pages or startup.
+
+## Montréal ride profiles
+
+The pilot adds `roads.profile` with `spacingMetres: 5`, `verticalDatum: "EPSG:5713"` (CGVD28) and `scale: 1.0`. Each edge stores `profileCm` as integer centimetres from a to b, including both endpoints. Divide the horizontal polyline into the nearest whole number of 5 m intervals, with at least one interval. All edges at a junction share one height. Traverse the same samples backwards to reverse a ride. Sum positive differences for ascent.
+
+The ride model uses signed rise over run within 20 m on each side, shortened to half the edge length and clipped at endpoints. The builder flags adjacent samples above 15% in either direction for review by failing the build. Physics uses the full filtered grade. Existing trainer commands limit the requested grade to −10% through +15% after rider settings. Preview relief has no effect on these calculations. The original unversioned map keeps its 0.2 scale.
+
+See the [generation and crossing notes](../tools/geo/README.md#road-heights) for the pilot's assumptions.

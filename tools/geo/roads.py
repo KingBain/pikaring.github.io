@@ -6,7 +6,7 @@ from pathlib import Path
 
 from osgeo import ogr
 
-from . import import_map as geo
+from . import import_map as geo, profiles, terrain
 
 PLAN = geo.ROOT / 'data/montreal-corridors.json'
 GRID = geo.Grid((296000, 5038000, 302001, 5044001), projected=True)
@@ -98,7 +98,7 @@ def assemble(plan, features):
                 trialStarts=[start], crossings=list(crossings(lines)))
 
 
-def build(work, offline=False):
+def build(work, offline=False, surface=None):
     geo.check_versions()
     work = work.resolve()
     if work.is_relative_to(geo.ROOT) or (work / 'raw').resolve().is_relative_to(geo.ROOT):
@@ -110,6 +110,9 @@ def build(work, offline=False):
                             originCentreMetres=[GRID.x0, GRID.y0],
                             **dict(zip(('lon0', 'lat0'), GRID.lonlat(0, 0))),
                             **dict(zip(('lon1', 'lat1'), GRID.lonlat(6000, 6000)))))
+    if surface is None:
+        surface = terrain.build(work, offline=offline)
+    profiles.add_profiles(result, surface, plan['gradeSeparations'])
     output = work / 'roads.json'
     output.write_text(json.dumps(result, separators=(',', ':'), ensure_ascii=False, allow_nan=False) + '\n')
     return output

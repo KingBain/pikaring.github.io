@@ -95,7 +95,7 @@ BGM の録音の曲（`assets/audio/*.webm`。元の mp3 を Opus に変えた�
 
 Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, retrieved 19 December 2026 under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
-- [Lidar – Modèles numériques (terrain, canopée, pente, courbe de niveau)](https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar), MNT 31H05NE and 31H12SE. Combined and clipped the bare-earth sheets, averaged elevations by surface class, resampled to 25 m and 100 m and encoded centimetres.
+- [Lidar – Modèles numériques (terrain, canopée, pente, courbe de niveau)](https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar), MNT 31H05NE and 31H12SE. Combined and clipped the bare-earth sheets, averaged elevations by surface class, resampled to 25 m and 100 m and encoded centimetres. Sampled the 1 m mosaic along roads, estimated crossing heights from approaches and smoothed ride profiles.
 - [Géobase du réseau hydrographique du Québec (GRHQ)](https://www.donneesquebec.ca/recherche/dataset/grhq), regional archive 00, unit 00AB, RH_S. Reprojected and clipped surface polygons, rasterized the water mask and sampled it at 3 m for display.
 
 The preview applies relief shading, contours, illustrative vegetation colours and 2.5× vertical exaggeration.

@@ -11,12 +11,12 @@
   const REPORT_TIMEOUT_MS = 100000;   // 月のレポートは長い手紙なので、さらに長く待つ（サーバー側は 90 秒で切る）   // 説明文は Claude が書くので、ゴーストより長く待つ（サーバー側は 20 秒で切る）
   const TIMEOUT_MS = 3000, KEEP_KEYS = 100, SEND_FIELDS = ['v', 'net', 'name', 'hero', 'course', 'side', 'sec', 'route', 'pts'];
 
-  // サーバーの URL：https か、手元の開発用（http://localhost・127.0.0.1）だけ。それ以外は null
+  // サーバーの URL：手元の開発用（http://localhost・127.0.0.1）だけ。それ以外は null
   function baseUrl(raw) {
     try {
       const u = new URL(String(raw || '').trim());
-      const local = u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
-      if (u.protocol !== 'https:' && !local) return null;
+      const local = u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname);
+      if (!local) return null;
       return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`;
     } catch (_) { return null; }
   }

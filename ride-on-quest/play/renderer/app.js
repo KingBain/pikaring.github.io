@@ -62,8 +62,8 @@
   // 書く：書けなかったら（上限など）、1 回だけ選ぶ画面・まとめで知らせる（saveWarn。前は黙って捨てていた）
   let saveFailed = false, saveWarned = false;
   const saveJSON = (k, v) => { try { STORE.setItem(k, JSON.stringify(v)); return true; } catch (e) { saveFailed = true; console.warn('記録を書けなかった', k, e); return false; } };
-  const settings = Object.assign({ hero3d: true, minutes: 60, difficulty: 'normal', effect: 50, dots: 540, rideHero: 'warrior', rideMode: 'grade', ergPct: 65, ergOn: true, courseId: 'around', playerName: '', weekGoal: 'c4', photos: true, gfx: (RQ.platform.kind === 'web' && matchMedia('(pointer: coarse)').matches) ? 'light' : 'normal', shareUrl: RQ.shareCfg.DEFAULT_URL, shareAuto: true, reportMode: 'local', bgmVol: 70, sfxVol: 80, sfxType: true, sfxCue: true }, RQ.scenes.soundSettings(loadJSON(SETTINGS_KEY, {})));   // 音：前のミュートは BGM・効果音のオフに読み替える
-  if (RQ.shareCfg.migrate(settings)) saveJSON(SETTINGS_KEY, settings);   // ゴースト共有の既定値（最初の起動で1回だけ。docs/impl-ghost-share.md）
+  const settings = Object.assign({ hero3d: true, minutes: 60, difficulty: 'normal', effect: 50, dots: 540, rideHero: 'warrior', rideMode: 'grade', ergPct: 65, ergOn: true, courseId: 'around', playerName: '', weekGoal: 'c4', photos: true, gfx: (RQ.platform.kind === 'web' && matchMedia('(pointer: coarse)').matches) ? 'light' : 'normal', shareUrl: RQ.shareCfg.DEFAULT_URL, shareAuto: false, reportMode: 'local', bgmVol: 70, sfxVol: 80, sfxType: true, sfxCue: true }, RQ.scenes.soundSettings(loadJSON(SETTINGS_KEY, {})));   // 音：前のミュートは BGM・効果音のオフに読み替える
+  if (RQ.shareCfg.migrate(settings)) saveJSON(SETTINGS_KEY, settings);
   // 単位（2026-10-24 ユーザー判断）：設定で選んでいなければ言語で決める（日本語＝km、英語＝mi）。中の値は SI のまま。体重も中では kg
   // 体重（2026-10-24 ユーザー判断：本人の体重だけを入れてもらい、速さの計算には自転車と装備の分 BIKE_KG を足す。W/kg は本人の体重で割る）。
   // 前の settings.mass（人と自転車の合計）は BIKE_KG を引いて読み替える。同じ日に一度あった「自転車の重さ」（settings.bike）は捨てる
@@ -105,7 +105,7 @@
   // あとから出す主人公（D.HERO_LATER。2026-11-12 ユーザー判断 12b）を選んでいた設定は、戦士に戻す（記録・レベル・勲章は消さない）
   for (const k of ['rideHero', 'trialHero']) if (settings[k] && !D.HERO_PLAY.includes(settings[k])) { settings[k] = D.HERO_PLAY[0]; saveJSON(SETTINGS_KEY, settings); }
   function saveSettings() {
-    Object.assign(settings, { ftp: +$('#ftp').value, hrMax: +$('#hr-max').value || 185, difficulty: $('#difficulty').value, weekGoal: $('#week-goal').value, gfx: $('#gfx').value, photos: $('#photos').checked, effect: +$('#effect').value, dots: +$('#dots').value, playerName: nameNow(), shareUrl: $('#share-url').value.trim(), shareAuto: $('#share-auto').checked, reportMode: $('#report-mode').value === 'server' ? 'server' : 'local',
+    Object.assign(settings, { ftp: +$('#ftp').value, hrMax: +$('#hr-max').value || 185, difficulty: $('#difficulty').value, weekGoal: $('#week-goal').value, gfx: $('#gfx').value, photos: $('#photos').checked, effect: +$('#effect').value, dots: +$('#dots').value, playerName: nameNow(), shareUrl: RQ.shareCore.baseUrl($('#share-url').value) || '', shareAuto: $('#share-auto').checked, reportMode: $('#report-mode').value === 'server' ? 'server' : 'local',
       bgmVol: +$('#bgm-vol').value, sfxVol: +$('#sfx-vol').value, bgmOn: $('#bgm-on').checked, sfxOn: $('#sfx-on').checked, sfxType: $('#sfx-type').checked, sfxCue: $('#sfx-cue').checked, ergOn: $('#erg-on').checked });
     saveJSON(SETTINGS_KEY, settings);
     RQ.music.setVolumes(settings); RQ.sfx.setOptions(settings);

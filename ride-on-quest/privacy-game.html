@@ -4,17 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>プライバシーポリシー｜Ride on Quest</title>
-<meta name="description" content="Ride on Quest（ブラウザ版・アプリ版）のプライバシーポリシー。保存するもの・送るもの・広告とアフィリエイトについて。">
+<meta name="description" content="Ride on Quest（ブラウザ版）のプライバシーポリシー。保存するデータとローカル共有について。">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="stylesheet" href="guide/guide.css">
-<!-- Google tag (gtag.js)（ride-on-qc・作ったもの一覧と同じ G-3FCFQY4W85。2026-11-09 ユーザー判断 53a） -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-3FCFQY4W85"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-3FCFQY4W85');
-</script>
 </head>
 <body>
 <div class="wrap">
@@ -23,96 +15,22 @@
 
 <article class="win" lang="ja">
 <h1>プライバシーポリシー</h1>
-<p>Ride on Quest（ブラウザ版 ride-on-quest.pages.dev・pikaring.github.io/ride-on-quest/play/、アプリ版）で、何を保存し、何をどこへ送るかをまとめます。</p>
-
-<h2>■ この端末に保存するもの</h2>
-<ul>
-<li>設定・レベル・FTP・走った記録・ゴーストは、ブラウザ版ではブラウザの保存領域（localStorage）に、アプリ版ではパソコンの中に保存します。作者のサーバーには送りません。</li>
-<li>トレーナー・心拍ベルト・パワーメーターとは Bluetooth で直接つながります。その値は画面と記録に使うだけで、送りません（下の「冒険記」と「月のレポート」を除く）。</li>
-</ul>
-
-<h2>■ 作者のサーバー（ゴースト共有サーバー）へ送るもの</h2>
-<ul>
-<li>ゴーストの共有：走った道の記録（名前・主人公・コース・道の位置）を、同じサーバーを使う人どうしで見せ合います。パワーと心拍は送りません。設定の「サーバーの URL」を空にすると、何も送りません。上げたゴーストは 90 日たつと消えます。</li>
-<li>冒険記（Strava の説明文）と月のレポート：作るときだけ、その日の旅や月のまとめの数値（パワー・心拍のまとめを含む）を送り、文を作るのに使います。月のレポートの A と冒険記では、送った数値をサーバーに残しません。月のレポートの B を選んだ人は、1 回分のまとめをサーバーに残します。1 秒ごとの記録は送りません。文は Anthropic の Claude で作ります。</li>
-<li>連投や回数の上限のために、IP アドレスを塩つきのハッシュにしたもの（元の IP アドレスには戻せない値）を記録します。IP アドレスそのものは保存しません。</li>
-<li>itch.io でのログイン（ブラウザ版）：広告を消すために itch.io でログインすると、ゲームは itch.io からあなたのユーザー名と、Ride on Quest を購入したかどうかだけを受け取ります。受け取るための鍵（トークン）は、あなたのブラウザの中にだけ保存します。購入の確認のためにゴースト共有サーバーへ送りますが、サーバーには残しません。ログアウトすると、ブラウザから消し、itch.io にも取り消しを頼みます。</li>
-</ul>
-
-<h2>■ 広告（Google AdSense）</h2>
-<ul>
-<li>本番のブラウザ版では、旅のウォームアップの間と、女王の試練の間、ゲームの画面の外（下、スマホを横にしたときは右）に Google AdSense の広告を出します。</li>
-<li>Google などの第三者配信事業者は、Cookie を使って、このサイトやほかのサイトへの過去のアクセスに基づいて広告を配信します。Google が広告 Cookie を使うことで、Google やそのパートナーは、このサイトやほかのサイトへのアクセス情報に基づいて広告を出せます。</li>
-<li>パーソナライズ広告は、<a href="https://adssettings.google.com/">Google の広告設定</a>で無効にできます。くわしくは <a href="https://policies.google.com/technologies/ads?hl=ja">Google の広告に関するポリシー</a>をご覧ください。</li>
-<li>アプリ版と、itch.io でアプリ版を買ったことを確かめた人には、広告を出しません。</li>
-</ul>
-
-<h2>■ アクセス解析（Google アナリティクス）</h2>
-<ul>
-<li>この紹介ページ・読み物と、本番のブラウザ版のゲームの画面では、Google アナリティクスを使っています。</li>
-<li>Google アナリティクスは Cookie を使い、ページの表示、おおよその場所（国・地域など）、端末やブラウザの種類などを、個人を特定しない形で受け取ります。どのくらい遊ばれているかを知るためだけに使います。</li>
-<li>ゲームの中の数（パワー・心拍・回転数・走った記録）は、Google アナリティクスには送りません。アプリ版には入っていません。</li>
-<li>くわしくは <a href="https://policies.google.com/technologies/partner-sites?hl=ja">Google のサービスを使うサイトやアプリでのデータの使い方</a>をご覧ください。<a href="https://tools.google.com/dlpage/gaoptout?hl=ja">Google アナリティクス オプトアウト アドオン</a>で、送らないようにもできます。</li>
-</ul>
-
-<h2>■ アフィリエイト（Amazon アソシエイト）</h2>
-<p>Ride on Quest は Amazon アソシエイト・プログラムの参加者です。適格販売により収入を得ています。まとめの画面と紹介ページのリンクから商品が買われると、作者に紹介料が入ることがあります。</p>
-
-<h2>■ 外のサービス</h2>
-<p>Strava へは、遊ぶ人が自分で FIT ファイルを上げます。ゲームが Strava のアカウントに直接つながることはありません。</p>
-
-<h2>■ 問い合わせ</h2>
-<p>pikaring（X：<a href="https://x.com/RideOnQuest">@RideOnQuest</a>）　不具合の報告：<a href="https://docs.google.com/forms/d/e/1FAIpQLScD1JQVA3BdYD-kF-de_E3AjILoVykNwT_ykiBYCk6rzO0mAQ/viewform" target="_blank" rel="noopener">報告のフォーム</a></p>
-<p class="date">2026年11月11日</p>
+<p>このブラウザ版では、設定や走行記録をブラウザに保存します。サイトデータを消去すると記録も消えます。必要な記録は先に書き出してください。</p>
+<h2>通信と共有</h2>
+<p>広告やアクセス解析はありません。ページやゲームの読み込み時に、配信元には通常のウェブリクエストが届きます。</p>
+<p>共有は初期設定でオフです。サーバー URL が空なら走行データは送信されません。自分の端末のサーバーを設定すると、ゴーストの名前や走行経路、レポートや冒険記のためのパワーや心拍などがそのサーバーに送られることがあります。保存や転送の設定はサーバー側で確認してください。</p>
 </article>
 
 <article class="win" lang="en">
 <h1>Privacy Policy</h1>
-<p>This page explains what Ride on Quest (the browser version at ride-on-quest.pages.dev and pikaring.github.io/ride-on-quest/play/, and the desktop app) stores and what it sends where.</p>
-
-<h2>Stored on your device</h2>
-<ul>
-<li>Settings, level, FTP, ride records and ghosts are stored in your browser's storage (localStorage) in the browser version, and on your computer in the app. They are not sent to the developer's server.</li>
-<li>Trainers, heart rate straps and power meters connect directly over Bluetooth. Their values are used only for the screen and your records, and are not sent (except for the Adventure Log and Monthly Report below).</li>
-</ul>
-
-<h2>Sent to the developer's server (ghost sharing server)</h2>
-<ul>
-<li>Ghost sharing: your route record (name, hero, course, position on the road) is shared with other players using the same server. Power and heart rate are not sent. If you clear "Server URL" in the settings, nothing is sent. Uploaded ghosts are deleted after 90 days.</li>
-<li>Adventure Log (Strava description) and Monthly Report: only when you create them, the day's ride or the month's summary numbers (including power and heart rate summaries) are sent and used to write the text. For the Adventure Log and Monthly Report mode A, the numbers are not kept on the server. If you choose Monthly Report mode B, one summary per ride is kept on the server. Second-by-second records are never sent. The text is written with Anthropic's Claude.</li>
-<li>For rate limits, a salted hash of your IP address (which cannot be turned back into the IP address) is recorded. The IP address itself is not stored.</li>
-<li>Logging in with itch.io (browser version): If you log in with itch.io to remove ads, the game receives only your itch.io username and whether you have purchased Ride on Quest. The access token is stored only in your browser. It is sent to our ghost-sharing server to check the purchase, but the server does not keep it. Logging out deletes it from your browser and asks itch.io to revoke it.</li>
-</ul>
-
-<h2>Advertising (Google AdSense)</h2>
-<ul>
-<li>The public browser version shows a Google AdSense ad outside the game screen (below it, or to the right on a phone held sideways) during the warm-up of a journey and during the Queen's Trial.</li>
-<li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites. Google's use of advertising cookies enables it and its partners to serve ads based on your visits to this site and/or other sites on the Internet.</li>
-<li>You can opt out of personalized advertising in <a href="https://adssettings.google.com/">Google Ads Settings</a>. See <a href="https://policies.google.com/technologies/ads">Google's advertising policies</a> for details.</li>
-<li>No ads are shown in the app, or to players confirmed through itch.io as owners of the app.</li>
-</ul>
-
-<h2>Analytics (Google Analytics)</h2>
-<ul>
-<li>This intro page, the guides, and the game screen of the public browser version use Google Analytics.</li>
-<li>Google Analytics uses cookies to receive page views, approximate location (country, region, etc.), and device and browser type, in a form that does not identify you personally. We use it only to understand how much the game is played.</li>
-<li>In-game numbers (power, heart rate, cadence, ride records) are never sent to Google Analytics. The app does not include it.</li>
-<li>See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>. You can opt out with the <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics Opt-out Browser Add-on</a>.</li>
-</ul>
-
-<h2>Affiliate links (Amazon Associates)</h2>
-<p>As an Amazon Associate, the developer earns from qualifying purchases made through links on the summary screen and the intro page.</p>
-
-<h2>Other services</h2>
-<p>You upload FIT files to Strava yourself. The game never connects to your Strava account directly.</p>
-
-<h2>Contact</h2>
-<p>pikaring (X: <a href="https://x.com/RideOnQuest">@RideOnQuest</a>)　Report a problem: <a href="https://docs.google.com/forms/d/e/1FAIpQLScD1JQVA3BdYD-kF-de_E3AjILoVykNwT_ykiBYCk6rzO0mAQ/viewform" target="_blank" rel="noopener">report form</a></p>
-<p class="date">November 11, 2026</p>
+<p>This browser version saves settings and ride records in your browser. Clearing site data removes those records. Export any rides you want to keep first.</p>
+<h2>Connections and sharing</h2>
+<p>This version has no advertising or usage analytics. The site host receives ordinary web requests when you load the pages and game files.</p>
+<p>Sharing is off by default. Leave the server URL blank to keep ride data on this device. If you configure a local server, it can receive your ghost name and route, and power or heart rate summaries for reports and stories. Check that server’s storage and forwarding settings before enabling it.</p>
 </article>
 
 <p class="cta"><a class="btn" href="./#play"><span lang="ja">▶ 遊ぶ</span><span lang="en">▶ Play</span></a></p>
-<footer><a href="./"><span lang="ja">トップへ</span><span lang="en">Home</span></a>　<a href="privacy-game.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy policy</span></a>　<span lang="ja">問い合わせ：</span><span lang="en">Contact: </span><a href="https://x.com/RideOnQuest">X @RideOnQuest</a></footer>
+<footer><a href="./"><span lang="ja">トップへ</span><span lang="en">Home</span></a>　<a href="privacy-game.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy policy</span></a></footer>
 </div>
 <script src="guide/lang.js"></script>
 </body>

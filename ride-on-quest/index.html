@@ -1,29 +1,24 @@
 <!DOCTYPE html>
-<!-- data-phase="open"：「ブラウザで遊ぶ（無料・登録なし）」を出す。2026-11-15 ユーザー「販売ではなくベータテスターの幅を広げるため、登録フォームを経由せずブラウザ版にアクセスできるように」で、
-     ベータテスト（〜2026-12-31）の間も、だれでも登録なしで遊べる形にした（前の判断 54「ベータが終わるまで「ブラウザで遊ぶ」を隠し、応募フォームを出す」を変えた）。
-     data-phase="beta" に戻すと、during-beta の物を出し after-beta の物を隠す（いまは during-beta の物は無い）。docs/monetize-browser.md「紹介ページの切り替え」
-     data-sale="no"：まだ売っていない間は、ブラウザ版とアプリ版の違いの表と「アプリ版は itch.io で買えます…」（class="sale"）を隠す。発売したら data-sale="yes" にする（2026-11-15） -->
-<html lang="ja" data-lang="ja" data-phase="open" data-sale="no">
+<html lang="ja" data-lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ride on Quest 〜そして伝説のライダーへ〜｜スマートトレーナーで遊べるドット絵 RPG</title>
-<meta name="description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。火の島の女王が、鬼王を倒す冒険者を求めています。ベータテスト中（12月31日まで）。登録なしで遊べます。">
+<meta name="description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。火の島の女王が、鬼王を倒す冒険者を求めています。登録なしで遊べます。">
 <meta name="theme-color" content="#0b0911">
-<link rel="canonical" href="https://pikaring.github.io/ride-on-quest/">
+<link rel="canonical" href="https://kingbain.github.io/ride-on-quest/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="pikaring">
+<meta property="og:site_name" content="Ride on Quest">
 <meta property="og:title" content="Ride on Quest 〜そして伝説のライダーへ〜">
-<meta property="og:description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。ベータテスト中（12月31日まで）。登録なしで遊べます。 / Your usual ERG workout, turned into an RPG adventure. A pixel-art RPG for smart trainers. Open beta until December 31. Play free, no sign-up.">
-<meta property="og:url" content="https://pikaring.github.io/ride-on-quest/">
-<meta property="og:image" content="https://pikaring.github.io/ride-on-quest/assets/og.png">
+<meta property="og:description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。登録なしで遊べます。 / Your usual ERG workout, turned into an RPG adventure. A pixel-art RPG for smart trainers. Play free, no sign-up.">
+<meta property="og:url" content="https://kingbain.github.io/ride-on-quest/">
+<meta property="og:image" content="https://kingbain.github.io/ride-on-quest/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@RideOnQuest">
 <meta name="twitter:title" content="Ride on Quest 〜そして伝説のライダーへ〜">
-<meta name="twitter:description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。ベータテスト中（12月31日まで）。登録なしで遊べます。">
-<meta name="twitter:image" content="https://pikaring.github.io/ride-on-quest/assets/og.png">
+<meta name="twitter:description" content="いつもの ERG 練習が、そのまま RPG の冒険になる。スマートトレーナーで遊べるドット絵の RPG。登録なしで遊べます。">
+<meta name="twitter:image" content="https://kingbain.github.io/ride-on-quest/assets/og.png">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <script type="application/ld+json">
@@ -32,13 +27,12 @@
   "@type": "VideoGame",
   "name": "Ride on Quest 〜そして伝説のライダーへ〜",
   "alternateName": "Ride on Quest",
-  "url": "https://pikaring.github.io/ride-on-quest/",
-  "image": "https://pikaring.github.io/ride-on-quest/assets/og.png",
+  "url": "https://kingbain.github.io/ride-on-quest/",
+  "image": "https://kingbain.github.io/ride-on-quest/assets/og.png",
   "description": "スマートトレーナーで遊べるドット絵の RPG。",
   "inLanguage": ["ja", "en"],
   "genre": "RPG",
-  "gamePlatform": "Web browser (Chrome, Edge)",
-  "author": { "@type": "Person", "name": "pikaring", "url": "https://pikaring.github.io/" }
+  "gamePlatform": "Web browser (Chrome, Edge)"
 }
 </script>
 <style>
@@ -93,18 +87,10 @@ ul.feat li { margin: 4px 0; }
 .shots figure { margin: 0; }
 .shots img { display: block; width: 100%; border: 3px solid var(--line); border-radius: 6px; }
 .shots figcaption { font-size: 15px; color: var(--dim); margin-top: 6px; }
-dl.beta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 6px; }
-dl.beta dt { color: var(--gold); }
-dl.beta dd { margin: 0; }
 .faq dt { color: var(--gold); margin-top: 10px; }
 .faq dd { margin: 0 0 4px; }
 .guides { margin: 0; padding-left: 1.2em; }
 .guides li { margin: 4px 0; }
-html[data-phase="beta"] .after-beta, html:not([data-phase="beta"]) .during-beta { display: none !important; }
-html[data-sale="no"] .sale { display: none !important; }
-.gear { margin-top: 18px; padding-top: 10px; border-top: 2px dashed var(--line); }
-.gear[hidden], footer p[hidden] { display: none; }
-.gear-note { font-size: 14px; }
 footer { margin: 48px 0 24px; font-size: 14px; color: var(--dim); }
 footer p { margin: 4px 0; }
 @media (max-width: 640px) {
@@ -113,22 +99,9 @@ footer p { margin: 4px 0; }
   .heroes { grid-template-columns: repeat(2, 1fr); }
   .heroes img { height: 96px; }
   .shots { grid-template-columns: 1fr; }
-  dl.beta { grid-template-columns: 1fr; }
-  dl.beta dd { margin-bottom: 6px; }
   .win { padding: 14px 16px; }
 }
-table.cmp { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.92em; }
-table.cmp th, table.cmp td { border: 1px solid rgba(255,255,255,0.35); padding: 6px 8px; text-align: left; vertical-align: top; }
-table.cmp tr > th:first-child { white-space: nowrap; }
 </style>
-<!-- Google tag (gtag.js)（ride-on-qc・作ったもの一覧と同じ G-3FCFQY4W85。2026-11-09 ユーザー判断 53a） -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-3FCFQY4W85"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-3FCFQY4W85');
-</script>
 </head>
 <body>
 <div class="wrap">
@@ -149,11 +122,10 @@ table.cmp tr > th:first-child { white-space: nowrap; }
       <p lang="en" class="m0">* "I seek an adventurer to defeat the Ogre King. Will you lend me your legs?"</p>
     </div>
     <div class="cta" id="play">
-      <a class="btn primary after-beta" href="play/">
+      <a class="btn primary" href="play/">
         <span lang="ja">ブラウザで遊ぶ<span class="nw">（無料・登録なし）</span><small>Chrome・Edge／iPhone・iPad は Bluefy</small></span>
         <span lang="en">Play in your browser <span class="nw">(free, no sign-up)</span><small>Chrome or Edge / Bluefy on iPhone and iPad</small></span>
       </a>
-      <a class="btn" href="https://x.com/RideOnQuest" target="_blank" rel="noopener">X @RideOnQuest</a>
     </div>
   </header>
 
@@ -205,28 +177,6 @@ table.cmp tr > th:first-child { white-space: nowrap; }
       <h3 lang="en">■ Requirements</h3>
       <p lang="ja">FTMS（ERG）に対応した Bluetooth のスマートトレーナー。心拍ベルトとパワーメーターは、なくても遊べる。トレーナーが無くても、つながずに試すモードで遊べる。<br>Mac・Windows。重い GPU は要らない。ブラウザで軽快に動く。<br>iPhone・iPad は <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>（無料のブラウザ）で、Android は Chrome で遊べる。スマホは縦でも横でも。<br>サブスクリプションなし。</p>
       <p lang="en">A Bluetooth smart trainer with FTMS (ERG). A heart rate strap and a power meter are optional. You can also try it without a trainer.<br>Mac and Windows. No high-end GPU needed; it runs smoothly in a browser.<br>Play on iPhone / iPad with <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>, a free browser, and on Android with Chrome. Phones work in portrait or landscape.<br>No subscription.</p>
-      <!-- ブラウザ版とアプリ版の違い（2026-11-11 ユーザー判断 98a・7b。docs/itch-release.md「発売の日に itch のページへ入れる文」と同じ中身）。
-           まだ売っていない間は class="sale" で隠す（<html> の data-sale="no"。2026-11-15） -->
-      <h3 lang="ja" class="sale">■ ブラウザ版とアプリ版</h3>
-      <h3 lang="en" class="sale">■ Browser or app?</h3>
-      <table class="cmp sale" lang="ja">
-        <tr><th></th><th>ブラウザ版</th><th>アプリ版（Mac・Windows）</th></tr>
-        <tr><th>値段</th><td>無料</td><td>$9.99（買い切り）</td></tr>
-        <tr><th>広告</th><td>あり（ウォームアップと女王の試練の間、ゲームの画面の外）</td><td>なし</td></tr>
-        <tr><th>遊べる中身</th><td colspan="2">同じ（旅・試練・レース・フリーライド）</td></tr>
-        <tr><th>記録の保存</th><td>ダウンロード（zip）</td><td>「書類/Ride on Quest」に FIT を保存</td></tr>
-      </table>
-      <p lang="ja" class="sale">アプリ版は <a href="https://pikaring.itch.io/ride-on-quest" target="_blank" rel="noopener">itch.io</a> で買えます。アプリ版を買うと、ブラウザ版の広告も消えます（設定の「itch.io でログイン」）。</p>
-      <table class="cmp sale" lang="en">
-        <tr><th></th><th>Browser</th><th>App (Mac / Windows)</th></tr>
-        <tr><th>Price</th><td>Free</td><td>$9.99, one-time</td></tr>
-        <tr><th>Ads</th><td>Yes (outside the game screen, during warm-up and the Queen's Trial)</td><td>None</td></tr>
-        <tr><th>Content</th><td colspan="2">The same (journeys, trial, races, free ride)</td></tr>
-        <tr><th>Ride files</th><td>Download (zip)</td><td>FIT saved to Documents/Ride on Quest</td></tr>
-      </table>
-      <p lang="en" class="sale">Get the app on <a href="https://pikaring.itch.io/ride-on-quest" target="_blank" rel="noopener">itch.io</a>. Buying the app also removes the ads in the browser version (log in with itch.io in Settings).</p>
-      <!-- Amazon のリンク（日本語だけ。amazon.js〔tools/build_site_amazon.js が作る〕にリンクがあるときだけ出す。文字のリンクと、すぐ下に開示の一文） -->
-      <div class="gear" id="gear" lang="ja" hidden><h3 class="gear-head"></h3><p class="gear-links"></p><p class="gear-note"></p></div>
     </div>
   </section>
 
@@ -241,40 +191,6 @@ table.cmp tr > th:first-child { white-space: nowrap; }
       <figure><img class="pixel" lang="ja" src="shots/ja/06_talk.webp" alt="" width="1280" height="720" loading="lazy"><img class="pixel" lang="en" src="shots/en/06_talk.webp" alt="" width="1280" height="720" loading="lazy"><figcaption lang="ja">戦闘の合間には、その地域の村人の話</figcaption><figcaption lang="en">Between battles, villagers of each region talk to you</figcaption></figure>
       <figure><img class="pixel" lang="ja" src="shots/ja/07_lighthouse.webp" alt="" width="1280" height="720" loading="lazy"><img class="pixel" lang="en" src="shots/en/07_lighthouse.webp" alt="" width="1280" height="720" loading="lazy"><figcaption lang="ja">走るうちに空が変わる。夜は灯台に灯がともる</figcaption><figcaption lang="en">The sky changes as you ride. At night, the lighthouse is lit</figcaption></figure>
       <figure><img class="pixel" lang="ja" src="shots/ja/08_summary.webp" alt="" width="1280" height="720" loading="lazy"><img class="pixel" lang="en" src="shots/en/08_summary.webp" alt="" width="1280" height="720" loading="lazy"><figcaption lang="ja">走り終えたらトレーニングのまとめ。記録は FIT で</figcaption><figcaption lang="en">A training summary after every ride, saved as FIT</figcaption></figure>
-    </div>
-  </section>
-
-  <!-- 紹介動画（YouTube はまだ非公開。11/6 の公開のときにここへ足す）
-       日本語：https://www.youtube.com/embed/e4KBAGmIMM0 （lang="ja" の方に）
-       英語：https://www.youtube.com/embed/vXYnUeX4x7Y （lang="en" の方に）
-  -->
-
-  <section>
-    <h2><span lang="ja">ベータテスト中</span><span lang="en">Open beta</span></h2>
-    <div class="win">
-      <p lang="ja" class="mt0">ベータテスト中（12月31日まで）。登録なしで、だれでも遊べます。気づいたことや、うまく動かなかったことは、X の <a href="https://x.com/RideOnQuest" target="_blank" rel="noopener">@RideOnQuest</a>（返信か DM）か、<a href="https://docs.google.com/forms/d/e/1FAIpQLScD1JQVA3BdYD-kF-de_E3AjILoVykNwT_ykiBYCk6rzO0mAQ/viewform" target="_blank" rel="noopener">不具合の報告のフォーム</a>から教えてください。</p>
-      <p lang="en" class="mt0">Open beta until December 31. Anyone can play, no sign-up needed. If you notice anything, or something doesn't work, tell us on X at <a href="https://x.com/RideOnQuest" target="_blank" rel="noopener">@RideOnQuest</a> (reply or DM) or with the <a href="https://docs.google.com/forms/d/e/1FAIpQLScD1JQVA3BdYD-kF-de_E3AjILoVykNwT_ykiBYCk6rzO0mAQ/viewform" target="_blank" rel="noopener">problem report form</a>.</p>
-      <dl class="beta" lang="ja">
-        <dt>期間</dt><dd>2026年12月31日まで</dd>
-        <dt>遊び方</dt><dd>パソコンの Chrome か Edge で開くブラウザ版。インストールは要りません。iPhone・iPad は <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>（無料のブラウザ）で、Android は Chrome で遊べます（スマホは縦でも横でも）</dd>
-        <dt>トレーナー</dt><dd>FTMS（ERG）に対応した Bluetooth のスマートトレーナー。無くても、つながずに試すモードで遊べます</dd>
-        <dt>言葉</dt><dd>英語でも遊べます</dd>
-      </dl>
-      <dl class="beta" lang="en">
-        <dt>Period</dt><dd>Until December 31, 2026 (Japan time)</dd>
-        <dt>How to play</dt><dd>Browser version for Chrome or Edge on a computer. Nothing to install. On iPhone / iPad, use <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>, a free browser; on Android, use Chrome (portrait or landscape)</dd>
-        <dt>Trainer</dt><dd>A Bluetooth smart trainer with FTMS (ERG). You can also try it without a trainer</dd>
-        <dt>Language</dt><dd>English and Japanese</dd>
-      </dl>
-      <p lang="ja">ベータ版なので、不具合や変更があります。記録が消えることがあります。</p>
-      <p lang="en">This is a beta, so expect bugs and changes. Your records may be lost.</p>
-      <div class="cta" data-left>
-        <a class="btn primary after-beta" href="play/">
-          <span lang="ja">ブラウザで遊ぶ<small>無料・登録なし</small></span>
-          <span lang="en">Play in your browser<small>Free, no sign-up</small></span>
-        </a>
-        <a class="btn" href="https://x.com/RideOnQuest" target="_blank" rel="noopener">X @RideOnQuest</a>
-      </div>
     </div>
   </section>
 
@@ -297,7 +213,7 @@ table.cmp tr > th:first-child { white-space: nowrap; }
         <dt>How long is a ride?</dt><dd>From 15 minutes. The Ogre King appears once you have ridden 55 minutes in total with that hero.</dd>
         <dt>What is heart rate used for?</dt><dd>Display and the summary only. The game is controlled by power and cadence alone.</dd>
         <dt>iPhone, iPad, Android?</dt><dd>On iPhone / iPad, use <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>, a free browser. On Android, use Chrome. Safari and Chrome on iPhone / iPad cannot connect to Bluetooth.</dd>
-        <dt>Where are my rides kept?</dt><dd>On your device. Save them as FIT files and upload to Strava. What is sent to the server is described in the <a href="privacy-game.html">privacy policy</a>.</dd>
+        <dt>Where are my rides kept?</dt><dd>On your device. Save them as FIT files and upload to Strava. For details about optional local sharing, see the <a href="privacy-game.html">privacy policy</a>.</dd>
       </dl>
     </div>
   </section>
@@ -316,30 +232,11 @@ table.cmp tr > th:first-child { white-space: nowrap; }
   </section>
 
   <footer>
-    <p><a href="privacy-game.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy policy</span></a>　<a href="terms.html"><span lang="ja">利用規約</span><span lang="en">Terms of use</span></a>　<span lang="ja">問い合わせ：</span><span lang="en">Contact: </span><a href="https://x.com/RideOnQuest">X @RideOnQuest</a>　<a href="https://docs.google.com/forms/d/e/1FAIpQLScD1JQVA3BdYD-kF-de_E3AjILoVykNwT_ykiBYCk6rzO0mAQ/viewform" target="_blank" rel="noopener"><span lang="ja">不具合の報告（フォーム）</span><span lang="en">Report a problem (form)</span></a></p>
+    <p><a href="privacy-game.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy policy</span></a>　<a href="terms.html"><span lang="ja">利用規約</span><span lang="en">Terms of use</span></a></p>
     <p lang="ja">BGM：甘茶の音楽工房／地形：国土地理院の標高タイルを加工／フォント：DotGothic16（SIL Open Font License 1.1。<a href="fonts/OFL.txt">ライセンス</a>）</p>
     <p lang="en">Music: Amacha Ongaku Koubou (甘茶の音楽工房) / Terrain: based on elevation tiles from the Geospatial Information Authority of Japan (GSI) / Font: DotGothic16 (SIL Open Font License 1.1, <a href="fonts/OFL.txt">license</a>)</p>
-    <p lang="ja" id="gear-foot" hidden></p>
-    <p><a href="https://pikaring.github.io/">pikaring</a></p>
   </footer>
 </div>
-<script src="amazon.js"></script>
-<script>
-  // Amazon のリンク（日本語だけ。リンクが無ければ何も出さない）
-  (function () {
-    var A = window.ROQ_AMAZON, box = document.getElementById('gear');
-    if (!A || !A.links || !A.links.length || !box) return;
-    box.querySelector('.gear-head').textContent = A.heading;
-    var p = box.querySelector('.gear-links');
-    A.links.forEach(function (l, i) {
-      if (i) p.appendChild(document.createTextNode('　'));
-      var a = document.createElement('a'); a.href = l.href; a.textContent = l.text; a.target = '_blank'; a.rel = 'sponsored noopener'; p.appendChild(a);
-    });
-    box.querySelector('.gear-note').textContent = A.disclosure;
-    box.hidden = false;
-    var foot = document.getElementById('gear-foot'); foot.textContent = A.disclosure; foot.hidden = false;
-  })();
-</script>
 <script>
   // 言語：保存した選択 → ブラウザの言語（日本語以外は英語）
   (function () {
@@ -356,14 +253,6 @@ table.cmp tr > th:first-child { white-space: nowrap; }
     });
     set(lang);
   })();
-</script>
-<script>
-// アクセスカウンター（ride-on-qc などと同じ GAS。page 名でサイトごとに別に数える。数を知るだけで、画面には出さない。2026-11-09 ユーザー判断）
-(function () {
-  var page = location.pathname.replace(/index\.html$/, '');
-  if (/\.pages\.dev$/.test(location.hostname)) page = '/' + location.hostname + page;   // 本番 ride-on-quest.pages.dev は github.io と分けて数える
-  try { fetch('https://script.google.com/macros/s/AKfycbxkQLZXNAFXkT7zhIO0TmMDGU3A0TQ234Lf-yhw5J7lvFAjCi3KLNLRd_LKd_xlOxPd/exec?page=' + encodeURIComponent(page)).catch(function () {}); } catch (e) {}
-})();
 </script>
 </body>
 </html>

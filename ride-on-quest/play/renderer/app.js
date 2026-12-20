@@ -1,10 +1,24 @@
 /* 画面の組み立て：上の帯（接続・パワー・回転数）、挑戦者と時間を選ぶ、女王の試練（FTP テスト）、
    その日の旅（フィールドと戦闘）、島のフリーライド、まとめ、設定。 */
 (function () {
+  if (!RQ.experiment) return boot();
+  import('./montreal-game.mjs').then(m=>m.loadGame(RQ,THREE)).then(boot).catch(error=>{
+    console.error(error);
+    const notice=document.createElement('p');
+    notice.setAttribute('role','alert');
+    notice.textContent='Old Port could not load. Check your connection and reload. ';
+    const back=document.createElement('a');
+    back.href='../../';back.textContent='Return to PIN';
+    notice.appendChild(back);
+    document.body.replaceChildren(notice);
+  });
+
+function boot() {
+  const city = RQ.montreal;
   const TR = RQ.trainer, S = TR.state, D = RQ.data, C = RQ.course, U = RQ.ui, $ = U.$, el = U.el;
   window.__rq = { timeScale: 1 };   // テスト用（timeScale で時計を速める）
   // 島の道の網（分かれ道でつながった道。renderer/game/roadnet.js）。旅・フリーライド・試練はこの上を走る
-  const net = RQ.net = RQ.roadnet.build(RQ.mapData.roads, RQ.mapData.island, RQ.mapData.places);
+  const net = RQ.net = city?.net || RQ.roadnet.build(RQ.mapData.roads, RQ.mapData.island, RQ.mapData.places);
   const saveMap = RQ.saveMap.create(RQ.mapData, net, RQ.roadnet);
   if (RQ.mapData.worldId) net.version = [saveMap.identity.worldId, saveMap.identity.revision, net.version].join('-');
 
@@ -16,12 +30,12 @@
   // 記録の置き場所（2026-11-11 見直し A7）：localStorage が使えない・触るだけで例外になるブラウザ（保存を止める設定・一部のプライベートブラウズ）では、
   // その回だけメモリに持って先へ進める（前は起動で止まって画面が空、または言語の窓がくり返されて進めなかった）。閉じると消えることは、選ぶ画面で知らせる
   const STORE = (() => {
-    try { const s = window.localStorage, k = 'rq.__probe'; s.setItem(k, '1'); s.removeItem(k); return s; } catch (_) { /* 下のメモリ */ }
+    try { const s = city ? RQ.experiment.storage() : window.localStorage, k = 'rq.__probe'; s.setItem(k, '1'); s.removeItem(k); return s; } catch (_) { /* 下のメモリ */ }
     const m = new Map();
     return { mem: true, get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
   })();
   window.__rq.store = STORE;   // テスト用
-  I18N.apply(document); document.title = t('app.title'); if (!STORE.mem && !I18N.saved(STORE)) langPick();   // 覚えられないときは言語を聞かない（選んでも読み込み直すと消え、くり返されていた。A7）
+  I18N.apply(document); document.title = t('app.title'); if (!STORE.mem && !I18N.saved(STORE) && !(city && I18N.saved(window.localStorage))) langPick();   // 覚えられないときは言語を聞かない（選んでも読み込み直すと消え、くり返されていた。A7）
   // 健康の注意（2026-11-12 ユーザー判断 3a）：女王の試練を始める前に 1 回（最初だけ）。OK で閉じる。
   // 最初の起動のときは出さない（2026-11-12 試走 T5。ユーザー「利用規約にあるのなら、最初の起動時には出さなくてもいい。」）
   // 自動で動かしているとき（navigator.webdriver。撮影・確かめの道具）は出さない（localStorage rq.healthTest を 1 にすると出す）
@@ -64,7 +78,16 @@
   // 書く：書けなかったら（上限など）、1 回だけ選ぶ画面・まとめで知らせる（saveWarn。前は黙って捨てていた）
   let saveFailed = false, saveWarned = false;
   const saveJSON = (k, v) => { try { STORE.setItem(k, JSON.stringify(v)); return true; } catch (e) { saveFailed = true; console.warn('記録を書けなかった', k, e); return false; } };
-  const settings = Object.assign({ hero3d: true, minutes: 60, difficulty: 'normal', effect: 50, dots: 540, rideHero: 'warrior', rideMode: 'grade', ergPct: 65, ergOn: true, courseId: 'around', playerName: '', weekGoal: 'c4', photos: true, gfx: (RQ.platform.kind === 'web' && matchMedia('(pointer: coarse)').matches) ? 'light' : 'normal', shareUrl: RQ.shareCfg.DEFAULT_URL, shareAuto: false, reportMode: 'local', bgmVol: 70, sfxVol: 80, sfxType: true, sfxCue: true }, RQ.scenes.soundSettings(loadJSON(SETTINGS_KEY, {})));   // 音：前のミュートは BGM・効果音のオフに読み替える
+  // Seed only ride preferences. Never import progression, sharing or a checkpoint.
+  let preferences={};
+  if (city) {
+    try {
+      const prior=JSON.parse(window.localStorage.getItem('rq.settings') || '{}');
+      for (const key of ['rider','mass','ftp','hrMax','effect','rideHero','hero3d','gfx','dots','units','bgmOn','bgmVol','sfxOn','sfxVol','sfxType','sfxCue'])
+        if (Object.hasOwn(prior,key)) preferences[key]=prior[key];
+    } catch (_) {}
+  }
+  const settings = Object.assign({ hero3d: true, minutes: 60, difficulty: 'normal', effect: 50, dots: 540, rideHero: 'warrior', rideMode: 'grade', ergPct: 65, ergOn: true, courseId: 'around', playerName: '', weekGoal: 'c4', photos: true, gfx: (RQ.platform.kind === 'web' && matchMedia('(pointer: coarse)').matches) ? 'light' : 'normal', shareUrl: RQ.shareCfg.DEFAULT_URL, shareAuto: false, reportMode: 'local', bgmVol: 70, sfxVol: 80, sfxType: true, sfxCue: true }, RQ.scenes.soundSettings(loadJSON(SETTINGS_KEY, preferences)));   // 音：前のミュートは BGM・効果音のオフに読み替える
   Object.assign(settings, saveMap.settings(settings));
   if (RQ.shareCfg.migrate(settings)) saveJSON(SETTINGS_KEY, settings);
   // 単位（2026-10-24 ユーザー判断）：設定で選んでいなければ言語で決める（日本語＝km、英語＝mi）。中の値は SI のまま。体重も中では kg
@@ -315,7 +338,7 @@
   const moreBtns = () => { const on = !RQ.platform.ownPicker && S.src === 'ble'; $('#b-hr').hidden = !on; $('#b-pm').hidden = !on;
     $('#bar').classList.toggle('hr-on', !!S.hrDevice); $('#bar').classList.toggle('pm-on', !!S.pmDevice); };   // つながっている機器（スマホの帯で、つながっていない物のボタンを出す。phone.css。2026-11-15 判断 32b）
   $('#b-hr').textContent = t('bar.hrMore'); $('#b-hr').dataset.i18n = 'bar.hrMore'; $('#b-pm').textContent = t('bar.pmMore'); $('#b-pm').dataset.i18n = 'bar.pmMore';
-  moreBtns(); TR.onChange(moreBtns);
+  moreBtns();
   $('#b-sim').onclick = () => { TR.startSim(); if (RQ.platform.hideNote) RQ.platform.hideNote(); };   // 案内の帯を閉じる（B10）
   /* ---------- トレーナーの補正（スピンダウン。2026-10-24 ユーザー判断） ----------
      FTMS の Spin Down Control に対応する機種なら、ゲームの中で案内して行う（trainer.js の spinDown。S.cal の phase を見て窓を描き替える）。
@@ -356,6 +379,7 @@
   $('#cal-close').onclick = () => { $('#cal').hidden = true; if (calSuggest) calSave('asked'); calSuggest = false; TR.calEnd(); if (paused) $('#pause').hidden = false; };
   let wasBle = false, calDone = false;
   TR.onChange(() => {
+    moreBtns();
     if (S.cal.phase === 'success' && !calDone) { calDone = true; calSave('cal'); } else if (S.cal.phase !== 'success') calDone = false;
     // つないだときに一度すすめる（走っている間はすすめない）
     if (S.src === 'ble' && !wasBle && S.cal.can != null && !(run || rideS || trialOn)) {
@@ -364,8 +388,6 @@
     }
     wasBle = S.src === 'ble';
     drawCal();
-  });
-  TR.onChange(() => {
     const c = $('#conn'); RQ.ui.setLinkedText(c, S.conn.msg + (S.canLoad && S.loadNote ? ` ⚠ ${S.loadNote}` : '') + (S.hrDevice ? ` · ♥ ${S.hrDevice}` : '') + (S.hrNote ? ` · ${S.hrNote}` : '') + (S.pmDevice ? ` · ⚡ ${S.pmDevice}` : '') + (S.pmNote ? ` · ${S.pmNote}` : '')); c.className = 'conn ' + S.conn.cls;   // 負荷の問題もここに出す
     $('#sim').classList.toggle('on', S.src === 'sim');
   });
@@ -492,6 +514,19 @@
     run = null; rec = null; trialOn = false; rideS = null; outing = null; freeSeg = null; swap(null); endWorld(); U.setBg('islandMap');
     screen.innerHTML = '';
     const wrap = el('div', 'select');
+    if (city) {
+      const logo=el('img','logo');
+      logo.src=U.A+'ui/logo.webp';logo.alt='Ride on Quest';
+      wrap.appendChild(logo);
+      wrap.appendChild(el('h2',null,'Montréal · Old Port'));
+      const free=el('button','free-btn',t('sel.free',{island:'Montréal'}));
+      free.onclick=()=>showCourses({mode:'free'});
+      wrap.appendChild(free);
+      screen.appendChild(wrap);
+      view={tick(){TR.setGrade(0);}};
+      storeWarn();
+      return;
+    }
     const logo = el('img', 'logo'); logo.src = U.A + 'ui/logo.webp'; logo.alt = 'Ride on Quest';
     wrap.appendChild(logo);
     wrap.appendChild(el('div', 'subtitle', t('sel.subtitle')));
@@ -672,14 +707,15 @@
   /* ---------- コースを選ぶ（旅もフリーライドも） ---------- */
   // 2026-10-21 ユーザー判断：キャラ → コース → 右回り／左回り。コースは走り出す場所と向きだけを決める（走り出したあとは分かれ道を自由に選ぶ）。
   // 右回り＝コースの始点から（周回は時計回り）、左回り＝終点から（逆向き。周回は反時計回り）
-  const courseOf = id => RQ.mapData.courses.find(c => c.id === id) || RQ.mapData.courses[0];
-  const startLabel = (c, side) => side === 'right' ? t('course.from', { place: I18N.node(c.start) }) + (c.loop ? t('course.cw') : '') : t('course.from', { place: I18N.node(c.loop ? c.start : c.end) }) + (c.loop ? t('course.ccw') : '');
+  const courseOf = id => RQ.mapData.courses.find(c => c.id === id) || (city ? null : RQ.mapData.courses[0]);
+  const startLabel = (c, side) => city ? 'Waterfront' + t(side==='right'?'course.cw':'course.ccw') : side === 'right' ? t('course.from', { place: I18N.node(c.start) }) + (c.loop ? t('course.cw') : '') : t('course.from', { place: I18N.node(c.loop ? c.start : c.end) }) + (c.loop ? t('course.ccw') : '');
   // o.host：走っている途中にコースを替える窓（openCourseSwitch）。画面は替えず、host に同じカード・回り方・ページを出し、o.onPick(courseId, side)・o.onBack()
   function showCourses(o = {}) {
+    if (city && o.mode==='quest') return;
     const quest = o.mode === 'quest', hero = quest ? D.HEROES[o.hero] : null, inWin = !!o.host;
     if (!inWin) { swap(null); endWorld(); U.setBg('islandMap'); screen.innerHTML = ''; }
     const wrap = el('div', 'select courses' + (inWin ? ' course-switch-in' : ''));
-    wrap.appendChild(el('h2', null, inWin ? t('course.switchTitle') : quest ? t('course.titleQuest', { hero: hero.n }) : t('course.titleFree', { island: D.WORLD.island })));
+    wrap.appendChild(el('h2', null, inWin ? t('course.switchTitle') : quest ? t('course.titleQuest', { hero: hero.n }) : city ? 'Montréal · Old Port' : t('course.titleFree', { island: D.WORLD.island })));
     if (!inWin) wrap.appendChild(minutesRow());
     if (!quest && !inWin) {
       // 走るキャラ
@@ -811,6 +847,7 @@
     showCourses({ host: switchBox, onBack: () => { close(); $('#pause').hidden = false; }, onPick: (id, side) => { close(); switchCourse(id, side); setPaused(false); } });
   }
   function switchCourse(id, side) {
+    if (city && (!courseOf(id) || !['right','left'].includes(side))) return;
     const course = courseOf(id), start = RQ.roadnet.courseStart(net, course, side), plan = RQ.roadnet.coursePlan(net, course, side);
     if (rideS) { if (!view.jump(start, plan, course.name)) return; rideS.course = course; rideS.side = side; }
     else if (world) world.jump(start, plan);
@@ -847,6 +884,7 @@
   }
   // → { ghosts（一緒に走る記録）, oncoming（反対向きの共有の記録。encounters.create に渡す） }
   async function pickGhosts(course, side, start, minutes) {
+    if (city) return {ghosts:null,oncoming:[]};
     let self = [];
     try { if (RQ.platform.listGhosts) self = await RQ.platform.listGhosts(net.version); } catch (_) { self = []; }
     const { same, opp } = await fetchImported(course, side);
@@ -877,6 +915,7 @@
   const dateStr = () => new Date().toLocaleDateString(I18N.lang === 'ja' ? 'ja-JP' : 'en-GB');   // まとめの日付（言語に合わせる）
   const raceCourse = () => courseOf(RQ.race.RACE.courseId);
   function showRace() {
+    if (city) return;
     const RC = RQ.race, course = raceCourse(), laps = RC.RACE.laps, st = raceStat(laps);
     swap(null); endWorld(); U.setBg('islandMap');
     screen.innerHTML = '';
@@ -912,6 +951,7 @@
     } catch (_) { return []; }
   }
   async function startRace() {
+    if (city) return;
     if (resumeHold()) return;   // 読み直したあと、前の走りをどうするか選ぶまで（と、保存のまとめを出し終えるまで）は新しく走り始めない（85B）
     const RC = RQ.race, course = raceCourse(), laps = RC.RACE.laps, su = RC.setup(net, course, laps), st = raceStat(laps);
     const mass = RQ.ui.massKg();
@@ -983,6 +1023,7 @@
   }
 
   async function startRide(courseId, side = 'right') {
+    if (city && (rideS || !courseOf(courseId) || !['right','left'].includes(side))) return;
     if (resumeHold()) return;   // 読み直したあと、前の走りをどうするか選ぶまで（と、保存のまとめを出し終えるまで）は新しく走り始めない（85B）
     if (RQ.platform.hideNote) RQ.platform.hideNote();   // 走り始めたら、つなげない案内の帯を閉じる（B10）
     hourReset();   // 空の時刻は、走り始めた時刻の分で決めた所から（tod.js の startSec）
@@ -991,10 +1032,10 @@
     rideS = { course, side, heroId: settings.rideHero, minutes: settings.minutes };
     rec = newRec(); photo = newPhoto('ride', course.name); rideS.mark = mark();
     outing = { parts: [], ghost: { course: course.id, side }, hero: settings.rideHero, course: course.id }; newOutingTalks();
-    swap(RQ.views.ride(screen, { net, start, plan: RQ.roadnet.coursePlan(net, course, side), ghosts, encounters: RQ.encounters.create({ net, ghosts, oncoming, seed: (Date.now() % 2147483647) | 0 }), talkLog, name: course.name, heroId: rideS.heroId, minutes: rideS.minutes, effect: settings.effect / 100, mode: settings.rideMode, ergPct: settings.ergPct, dots: dotsNow() },
+    swap(RQ.views.ride(screen, { net, start, plan: RQ.roadnet.coursePlan(net, course, side), ghosts, encounters: city ? null : RQ.encounters.create({ net, ghosts, oncoming, seed: (Date.now() % 2147483647) | 0 }), talkLog: city ? null : talkLog, name: course.name, heroId: rideS.heroId, minutes: rideS.minutes, effect: settings.effect / 100, mode: settings.rideMode, ergPct: settings.ergPct, dots: dotsNow() },
       { onEnd: r => finishRide(true, r), onErg: pct => { settings.ergPct = pct; saveJSON(SETTINGS_KEY, settings); },
         // 選んだ時間を走りきった：止めずに「これで終わる／続けて走る（A 自由に走る／B 旅に出る）」を選ぶ（2026-10-22 ユーザー判断。design.md §4.14）
-        onTimeUp: () => { const rs = rideS; if (!rs) return; rs.timeUp = true;
+        onTimeUp: city ? null : () => { const rs = rideS; if (!rs) return; rs.timeUp = true;
           askMoreWin(screen.querySelector('.ride') || screen, t('more.rideDone', { m: rs.minutes }), {
             onA: mode => { closeRide(); freeSeg = { mode, m: mark() }; if (view && view.setMode) view.setMode(mode, settings.ergPct); },
             onB: (heroId, minutes) => { const pos = view && view.position ? view.position() : null; closeRide(); swap(null); rideS = null; startQuestHere(heroId, minutes, pos); } }); } }));
@@ -1028,6 +1069,7 @@
   // 試練の前に挑む主人公を選ぶ（2026-10-28 ユーザー判断。前は選ぶ画面がなく、走る主人公が設定の rideHero のままだった）。
   // 選んだ主人公で走り、ペースメーカーにはその職業を並べず、試練のあとの1戦と、続けて走る旅の最初の候補もその主人公
   function pickTrialHero() {
+    if (city) return;
     if (screen.querySelector('.hero-pick')) return;
     healthNotice('rq.healthTrialSeen', pickTrialHero2);   // 試練の前の健康の注意（最初の 1 回。H1）。見たことがあれば、すぐ選ぶ窓へ
   }
@@ -1055,6 +1097,7 @@
     (canBt ? box.querySelector('.ask-connect') : s).focus();
   }
   function showTrial(heroId = settings.trialHero) {
+    if (city) return;
     if (resumeHold()) return;   // 読み直したあと、前の走りをどうするか選ぶまで（と、保存のまとめを出し終えるまで）は新しく走り始めない（85B）
     leaveRun(); hourReset();
     if (RQ.platform.hideNote) RQ.platform.hideNote();   // 案内の帯を閉じる（B10）
@@ -1124,7 +1167,8 @@
   }
 
   /* ---------- 1戦だけ（練習）。選ぶ画面のボタンはなくした（2026-10-22 ユーザー判断）。テストとスクショ用に __rq.practice で残す ---------- */
-  function practice(heroId, foe, setNo) {   // foe・setNo：相手とプランのセットを決めて試すとき（テスト用）
+  function practice(heroId, foe, setNo) {
+    if (city) return;   // foe・setNo：相手とプランのセットを決めて試すとき（テスト用）
     if (resumeHold()) return;   // 読み直したあと、前の走りをどうするか選ぶまで（と、保存のまとめを出し終えるまで）は新しく走り始めない（85B）
     const setup = C.practiceSetup(heroId, Math.random, setNo);
     if (foe) setup.waves.forEach(w => { if (w.foes.length === 1) w.foes = [foe]; });
@@ -1137,6 +1181,7 @@
   /* ---------- その日の旅 ---------- */
   let questGhost = null;   // 旅で走っているコースと向き（ゴーストの保存に使う）
   async function startRun(heroId, courseId = settings.courseId, side = 'right') {
+    if (city) return;
     if (resumeHold()) return;   // 読み直したあと、前の走りをどうするか選ぶまで（と、保存のまとめを出し終えるまで）は新しく走り始めない（85B）
     if (RQ.platform.hideNote) RQ.platform.hideNote();   // 案内の帯を閉じる（B10）
     hourReset();   // 空の時刻は、走り始めた時刻の分で決めた所から（tod.js の startSec）
@@ -1221,6 +1266,7 @@
   }
   // B：今いる所と向きのまま、新しい旅をはじめから（コース選び・右回り／左回りは出さない）。記録・写真・その日の走りはそのまま続ける
   function startQuestHere(heroId, minutes, start) {
+    if (city) return;
     run = C.createRun({ heroId, minutes, prog: heroProg(heroId), talkLog, cont: true, areaNow: areaNow(start) }); run.mark = mark();   // 続けて走る旅：話の記録は同じもの（同じセリフをくり返さない）
     const st = start || (world && (e => ({ road: e.road, s: e.s, dir: e.dir }))(world.extras())) || RQ.roadnet.courseStart(net, courseOf(settings.courseId), 'right');
     swap(null); endWorld();
@@ -1717,8 +1763,9 @@
   Object.defineProperty(window.__rq, 'ghostList', { get: () => (world && world.ghostList) || (view && view.ghostList) || null });   // テスト用：ゴーストの配列（足すと出る）
   Object.defineProperty(window.__rq, 'ghosts', { get: () => (world && world.ghostsNow && world.ghostsNow()) || (view && view.ghostsNow && view.ghostsNow()) || [] });   // テスト用：いまのゴーストの出方
   // Only discard a successfully decoded short ride. Leave unreadable data intact.
-  const pending = LS && RES.load(LS);
+  const pending = !city && LS && RES.load(LS);
   if (RES.worthAsking(pending)) resumeAsk = pending;
   else if (pending) RES.clear(LS);
   showSelect();
+}
 })();

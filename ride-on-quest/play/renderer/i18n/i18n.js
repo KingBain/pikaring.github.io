@@ -65,6 +65,6 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     (root.RQ = root.RQ || {}).i18n = api;
-    try { set(saved(root.localStorage) || guess()); } catch (_) {}   // ほかの画面の部品が読まれる前に、言語を決めておく
+    try { set((root.RQ.experiment && saved(root.RQ.experiment.storage())) || saved(root.localStorage) || guess()); } catch (_) {}   // ほかの画面の部品が読まれる前に、言語を決めておく
   }
 })(typeof window !== 'undefined' ? window : globalThis);

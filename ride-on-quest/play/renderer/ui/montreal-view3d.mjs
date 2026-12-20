@@ -35,7 +35,7 @@ const fragmentShader = `
     gl_FragColor = vec4(mix(mix(land,river,wet), ink.rgb, ink.a),1.);
   }`;
 
-export async function createTerrain(T, canvas) {
+export async function loadTerrain(T) {
   const [grid, shore, graph] = await Promise.all([
     loadGrid(),
     new T.TextureLoader().loadAsync(new URL('../../montreal/shore.png', import.meta.url).href),
@@ -49,6 +49,11 @@ export async function createTerrain(T, canvas) {
   shore.flipY = false;
   shore.minFilter = T.LinearFilter;
   shore.generateMipmaps = false;
+  return {grid,shore,graph};
+}
+
+export async function createTerrain(T, canvas) {
+  const {grid,shore,graph}=await loadTerrain(T);
   const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
   const overlay = routeOverlay(T, graph, shore.image);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 30000);

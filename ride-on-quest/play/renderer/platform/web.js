@@ -17,7 +17,8 @@
   //   storage：localStorage が使える（設定と記録はここ。使えないと続きが残らない）
   const nav = root.navigator || {}, ua = nav.userAgent || '';
   const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);
-  const storageOk = (() => { try { const k = 'rq.__probe'; root.localStorage.setItem(k, '1'); root.localStorage.removeItem(k); return true; } catch (_) { return false; } })();
+  const scope=RQ.experiment?.prefix || '';
+  const storageOk = (() => { try { const k = scope+'rq.__probe'; root.localStorage.setItem(k, '1'); root.localStorage.removeItem(k); return true; } catch (_) { return false; } })();
   const env = { bt: !!nav.bluetooth, ios, bluefy: ios && (!!nav.bluetooth || /Bluefy/i.test(ua)), storage: storageOk, wakeLock: !!(nav.wakeLock && nav.wakeLock.request), share: !!(nav.share && nav.canShare) };
 
   // ファイルを渡す：ふだんはダウンロード。iPad・iPhone はダウンロードの仕組みが弱い（Bluefy で保存できるかは確認できない）ので、
@@ -49,7 +50,7 @@
   const KEEP = 30, MAX_BYTES = 400 * 1024;
   let dbp = null;
   const db = () => dbp || (dbp = new Promise((ok, ng) => {
-    const r = indexedDB.open('ride-on-quest', 1);
+    const r = indexedDB.open(scope+'ride-on-quest', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('ghosts', { keyPath: 'key', autoIncrement: true });
     r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error);
   }));
@@ -72,7 +73,7 @@
   }
 
   // 共有：本体は renderer/platform/sharecore.js（Electron と同じ）。合言葉は localStorage
-  const SHARE_KEYS = 'rq.shareKeys';
+  const SHARE_KEYS = scope+'rq.shareKeys';
   let sharer = null;
   const share = () => sharer || (sharer = RQ.shareCore.create({
     store: { load: () => JSON.parse(localStorage.getItem(SHARE_KEYS)), save: o => localStorage.setItem(SHARE_KEYS, JSON.stringify(o)) },
@@ -227,13 +228,13 @@
   if (document.addEventListener) document.addEventListener('DOMContentLoaded', () => {
     const note = document.getElementById('web-note');
     if (!note || env.bt) return;
-    let closed = false; try { closed = root.sessionStorage.getItem('rq.webNoteClosed') === '1'; } catch (_) {}
+    let closed = false; try { closed = root.sessionStorage.getItem(scope+'rq.webNoteClosed') === '1'; } catch (_) {}
     if (closed) return;
     note.hidden = false;
     // 文の中の Bluefy を App Store へのリンクに（2026-11-08 ユーザー「あとはブルーファイへのリンクも足しといて。」。RQ.ui.setLinkedText）
     const txt = document.getElementById('web-note-text'), R = root.RQ || {};
     if (txt && R.i18n && R.ui && R.ui.setLinkedText) R.ui.setLinkedText(txt, R.i18n.t('web.noBt'));
     const x = document.getElementById('web-note-x');
-    if (x) x.onclick = () => { note.hidden = true; try { root.sessionStorage.setItem('rq.webNoteClosed', '1'); } catch (_) {} };
+    if (x) x.onclick = () => { note.hidden = true; try { root.sessionStorage.setItem(scope+'rq.webNoteClosed', '1'); } catch (_) {} };
   });
 })(window);

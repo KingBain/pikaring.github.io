@@ -8,7 +8,7 @@
   // 'islandMap'：タイトル（挑戦者を選ぶ画面）の背景。Gemini のドット絵の島の地図（assets/title/island_map.jpg。2026-10-23 ユーザー判断）。
   // 見せ方は CSS の #screen.title-map（画面いっぱい・島が真ん中）
   const setBg = name => {
-    const s = $('#screen'), map = name === 'islandMap';
+    const s = $('#screen'), map = !root.RQ.experiment && name === 'islandMap';
     s.classList.toggle('title-map', map);
     s.style.backgroundImage = map ? '' : 'none';   // ほかの名前は黒地（トリスケリオンの背景の絵は 2026-10-23 に消した）
   };
@@ -62,11 +62,26 @@
 
   // 島の地図のドット絵（assets/map/island_map.png、2476×2052。tools/build_map_code.py が島の標高・features・landmarks から作る。道は描かず、道の網の線を画面で引く）。
   // 格子 (r, c) → 地図の px は x = c×8＋4、y = r×8＋4（assets/map/island_map.json の k・off）
-  const MAP_IMG = A + 'map/island_map.png', MAP_K = 8, MAP_OFF = 4, MAP_W = 2476, MAP_H = 2052;
+  const MAP_IMG = A + 'map/island_map.png', MAP_K = 8, MAP_OFF = 4, MAP_W = root.RQ.experiment ? 241 : 2476, MAP_H = root.RQ.experiment ? 241 : 2052;
   let mapImg = null;
   let mapT0 = 0, mapTries = 0;
   // 読み込みが 10 秒たっても終わらない（止まったまま）ときは、読み込み直す（2 回まで。大きな絵をくり返し読み直さない）
+  // Grid centres map to canvas pixel centres. Keep the initial crop on
+  // Old Port, then follow the rider if they leave the highlighted loop.
+  const portView = {x:120,y:98,w:120,h:106};
   const mapImage = () => {
+    if (root.RQ.montreal) {
+      if (mapImg) return mapImg;
+      mapImg=document.createElement('canvas');
+      mapImg.width=MAP_W;mapImg.height=MAP_H;
+      const g=mapImg.getContext('2d'),grid=root.RQ.montreal.grid;
+
+      for(let i=0;i<grid.heights.length;i++) {
+        g.fillStyle=grid.water[i]?'#226481':grid.heights[i]>50?'#46644b':'#786956';
+        g.fillRect(i%241,Math.floor(i/241),1,1);
+      }
+      return mapImg;
+    }
     if (mapImg && !(mapImg.complete && mapImg.naturalWidth) && mapT0 && mapTries < 2 && Date.now() - mapT0 > 10000) { mapImg = null; mapTries++; }
     if (!mapImg) { mapImg = new Image(); mapT0 = Date.now(); mapImg.src = MAP_IMG; }
     return mapImg;
@@ -75,6 +90,7 @@
   function mapXY(lat, lon) {
     const isl = root.RQ.mapData.island;
     const c = (lon - isl.lon0) / (isl.lon1 - isl.lon0) * (isl.cols - 1), r = (isl.lat0 - lat) / (isl.lat0 - isl.lat1) * (isl.rows - 1);
+    if(root.RQ.montreal)return [c+.5,r+.5];
     return [c * MAP_K + MAP_OFF, r * MAP_K + MAP_OFF];
   }
   // 地図を canvas いっぱいに描き、道の網の線を重ねる（w・h は描く大きさ。省けば画面での大きさ）。
@@ -84,9 +100,10 @@
   function drawMap(cv, net, { hi = null, w = cv.clientWidth, h = cv.clientHeight, lineW = 3, view = null, bold = false, onLoad } = {}) {
     if (!w) return false;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    if (root.RQ.montreal && !view) view=portView;
     const g = cv.getContext('2d'), im = mapImage(), v = view || { x: 0, y: 0, w: MAP_W, h: MAP_H }, sc = view ? Math.min(w / v.w, h / v.h) : Math.min(w / MAP_W, h / MAP_H);
     g.clearRect(0, 0, w, h);
-    if (!im.complete || !im.naturalWidth) { im.addEventListener('load', () => { drawMap(cv, net, { hi, w, h, lineW, view, bold }); if (onLoad) onLoad(); }, { once: true }); return false; }
+    if (!root.RQ.montreal && (!im.complete || !im.naturalWidth)) { im.addEventListener('load', () => { drawMap(cv, net, { hi, w, h, lineW, view, bold }); if (onLoad) onLoad(); }, { once: true }); return false; }
     // 縮めて描くときは、細かい点がちらつかないようにならす。拡大に近いときは、ドットをぼかさない
     g.imageSmoothingEnabled = sc < 0.8; g.imageSmoothingQuality = 'high';
     g.drawImage(im, v.x, v.y, v.w, v.h, 0, 0, v.w * sc, v.h * sc);
@@ -124,10 +141,19 @@
     };
     return function draw() {
       const w = mm.clientWidth, h = mm.clientHeight; if (!w) return;
-      if (opts.crop && (!view || bw !== w)) view = cropView(w, h);
+      const p = here();
+      if (root.RQ.montreal) {
+        if (!view) view=portView;
+        const [x,y]=mapXY(p.lat,p.lon);
+        if (x<view.x+6 || y<view.y+6 || x>view.x+view.w-6 || y>view.y+view.h-6) {
+          view={...portView,x:Math.max(0,Math.min(MAP_W-portView.w,x-portView.w/2)),
+            y:Math.max(0,Math.min(MAP_H-portView.h,y-portView.h/2))};
+          bw=0;
+        }
+      } else if (opts.crop && (!view || bw !== w)) view = cropView(w, h);
       if (bw !== w && drawMap(base, net, { w, h, lineW: Math.max(1.5, w / 120), view, bold: true })) bw = w;   // 地図と線は大きさが変わったときだけ描き直す
       if (mm.width !== w) { mm.width = w; mm.height = h; }
-      const c = mm.getContext('2d'), sc = view ? Math.min(w / view.w, h / view.h) : Math.min(w / MAP_W, h / MAP_H), vx = view ? view.x : 0, vy = view ? view.y : 0, p = here();
+      const c = mm.getContext('2d'), sc = view ? Math.min(w / view.w, h / view.h) : Math.min(w / MAP_W, h / MAP_H), vx = view ? view.x : 0, vy = view ? view.y : 0;
       const at = (lat, lon) => { const [x, y] = mapXY(lat, lon); return [(x - vx) * sc, (y - vy) * sc]; };
       c.clearRect(0, 0, w, h); c.drawImage(base, 0, 0);
       if (p.route && p.route.length > 1) {

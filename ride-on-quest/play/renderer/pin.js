@@ -25,6 +25,10 @@ pin.form.addEventListener('submit', event => {
     return;
   }
   pin.value = '';
+  if (location.hash === "#montreal") {
+    location.assign(new URL("../montreal/", game).href);
+    return;
+  }
   game.search = location.search;
   game.hash = location.hash;
   if (pin.form.id === 'play') location.assign(game.href);

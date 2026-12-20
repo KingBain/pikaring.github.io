@@ -1503,5 +1503,11 @@
     return { update, updateGhosts, setBattle, setNpc, uturn: () => { uturnP = 0; }, jump: () => { first = true; uturnP = 1; }, dispose };
   }
 
-  root.RQ.view3d = { create, VIEW_UP };
+  root.RQ.view3d = {
+    create, VIEW_UP,
+    async createMontreal(canvas) {
+      const { createTerrain } = await import("./montreal-view3d.mjs");
+      return createTerrain(root.THREE, canvas);
+    },
+  };
 })(window);

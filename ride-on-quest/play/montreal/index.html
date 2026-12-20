@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef0ea">
+<title>Montréal terrain · Ride on Quest</title>
+<link rel="stylesheet" href="preview.css">
+<link rel="manifest" href="../../manifest.json">
+<script>window.RQ = {};</script>
+<script defer src="../renderer/vendor/three.min.js"></script>
+<script defer src="../renderer/ui/view3d.js"></script>
+<script defer src="preview.js"></script>
+</head>
+<body>
+<canvas tabindex="0" aria-label="Montréal terrain. Drag to orbit, shift-drag to pan, scroll or pinch to zoom. Arrow keys rotate and tilt."></canvas>
+<header><small>RIDE ON QUEST &nbsp; / &nbsp; TERRAIN PREVIEW</small>
+<h1>Montréal</h1>
+<div>6 × 6 km &nbsp; · &nbsp; 2.5× relief &nbsp; · &nbsp; 10 m contours</div></header>
+<button id="north" aria-label="Face north"><b>N</b><svg viewBox="0 0 32 32" width="32" height="32"><path fill="#bc4b32" d="M16 0 26 29 16 22 6 29Z"/></svg></button>
+<p id="message" role="status">Loading Montréal…</p>
+<div class="marker" hidden>Mount Royal</div>
+<div class="marker" hidden>Old Port</div>
+<aside aria-label="Camera">
+<button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button>
+<button id="pan" aria-pressed="false" aria-label="Pan instead of orbit">Pan</button>
+</aside>
+<nav aria-label="Views">
+<button aria-pressed="true">Overview</button><button aria-pressed="false">Old Port</button><button aria-pressed="false">Mount Royal</button>
+</nav>
+<footer><output></output><button id="info">Guide &amp; credits</button></footer>
+<dialog>
+<h2>Explore Montréal</h2>
+<p>Drag to orbit and tilt. Select Pan or hold Shift to move across the map. Pinch, scroll or use + and − to zoom. Select N to face north. The arrow keys rotate and tilt the view.</p>
+<p>Contours mark 10 m of elevation. Heights appear 2.5 times taller for visibility. Greens suggest wooded slopes and sand tones suggest urban ground. These colours illustrate elevation. The blue shoreline comes from mapped water polygons.</p>
+<p>Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts.
+<a href="https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar">Lidar – Modèles numériques</a> and
+<a href="https://www.donneesquebec.ca/recherche/dataset/grhq">GRHQ</a>, retrieved 19 December 2026 under
+<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Clipped, resampled, rasterized and styled for this preview.</p>
+<p><a href="../renderer/vendor/three.LICENSE">Three.js licence</a> · <a href="../../">Return to game PIN</a></p>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+</body>
+</html>

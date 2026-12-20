@@ -90,3 +90,12 @@ BGM の録音の曲（`assets/audio/*.webm`。元の mp3 を Opus に変えた�
 ## 絵（生成 AI）
 
 絵（`assets/` のタイトルの島の地図・タイトルロゴ・会心の紋章、主人公・敵・NPC・装備・ランドマークのドット絵）は、生成 AI（Grok・Gemini）で作成した。トリスケリオン由来の絵で今も残るのは、タイトルロゴ（`assets/ui/logo.webp`）と会心の紋章（`assets/icon/ui_emblem.webp`）の2つだけで、どちらもいずれ差し替える（ほかの背景・アイコン・演出は 2026-10-23 に消した。`docs/trisk-audit.md`）。これも同じく生成 AI で作ったもの。Gemini はユーザーの有料プラン（Google AI Pro）で作り、商用でも使える。Grok（xAI）は、Grok で作ったことを表示すれば商用でも使える。どちらも設定の画面に表示している（2026-10-21 ユーザー確認。`docs/design.md` §7）。道の網（`assets/map/roads.json`）は、Gemini で作った架空の地図の道のつながり方を写したもの。地名（`trails.json`）はユーザーの地図から写した。
+
+## Montréal terrain preview
+
+Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, retrieved 19 December 2026 under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+
+- [Lidar – Modèles numériques (terrain, canopée, pente, courbe de niveau)](https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar), MNT 31H05NE and 31H12SE. Combined and clipped the bare-earth sheets, averaged elevations by surface class, resampled to 25 m and 100 m and encoded centimetres.
+- [Géobase du réseau hydrographique du Québec (GRHQ)](https://www.donneesquebec.ca/recherche/dataset/grhq), regional archive 00, unit 00AB, RH_S. Reprojected and clipped surface polygons, rasterized the water mask and sampled it at 3 m for display.
+
+The preview applies relief shading, contours, illustrative vegetation colours and 2.5× vertical exaggeration.

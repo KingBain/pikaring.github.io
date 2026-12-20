@@ -27,7 +27,7 @@ The [Montréal](docs/montreal-water.png) and [Old Port](docs/old-port-water.png)
 
 The offline terrain generator combines the two MRNF 1 m MNT sheets (31H05NE and 31H12SE, reviewed 19 December 2026) with the GRHQ water polygons above. It mosaics and clips heights, interpolates local gaps where needed, averages by surface class and encodes 25 m and 100 m grids in centimetres. The road builder samples the 1 m mosaic, corrects crossing heights and filters road profiles. Both sources use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The sampled provincial building footprints also credit Ville de Montréal as producer. Preserve the producer information for the features actually used. The 2009 building textures remain unverified.
+The [block survey](docs/montreal-buildings.md) uses seven Ville de Montréal footprints from the MRNF register (BATI20260601, accessed 20 December 2026) and the AQréseau+ pilot road overlay. Reprojected and simplified outlines, illustrated with 12 m placeholder heights under CC BY 4.0. Preserve the producer information for the features actually used. The 2009 building textures remain unverified.
 
 ### When publishing derived data
 

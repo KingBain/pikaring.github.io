@@ -146,8 +146,8 @@
         "https://donnees.montreal.ca/fr/dataset/68f256ec-6dac-4921-98f9-9826db1a15fa/resource/a86a296f-21c9-425e-a9b3-4b43ee61b24e/download/indexbatiments3d.dxf"
       ],
       "status": "catalogue-only",
-      "evidence": "Ville-Marie and Le Sud-Ouest, 2009. DXF index returned HTTP 403 here. No individual CityGML tile selected.",
-      "beforeImport": "Use the index to select intersecting tiles in #32. Read embedded notices and verify any separate imagery, logo or texture rights before reuse. Use original façades meanwhile.",
+      "evidence": "Ville-Marie VM01–VM18 in 2009. All three index formats and VM08 returned HTTP 403 on 20 December 2026. See docs/montreal-buildings.md for newer bundles and spatial verification limits.",
+      "beforeImport": "Intersect the index with the pilot before selecting CityGML tiles. Read embedded notices and verify any separate imagery, logo or texture rights before reuse. Use original façades meanwhile.",
       "fallback": "footprints"
     },
     {
@@ -224,7 +224,8 @@
         "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/ReferentielBati/GPKG/RefBati_GPKG.zip"
       ],
       "status": "sampled",
-      "evidence": "Three MultiPolygon features in the pilot, version BATI20260601, producer Ville de Montréal. Sample includes IDENTIFIANT 8578610.",
+      "evidence": "679 records screened across the extended Old Port window on 20 December 2026. Seven Ville de Montréal footprints from BATI20260601 converted for the Saint-Paul Est review in docs/montreal-buildings.md.",
+      "surveyUrl": "https://servicesvecto3.mern.gouv.qc.ca/geoserver/ReferentielBatiment_Pub/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=ReferentielBatiment_Pub%3AEmpreintes_batiments&maxFeatures=5000&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=-73.565%2C45.490%2C-73.545%2C45.515%2CEPSG%3A4326",
       "beforeImport": "Credit the feature producers. Check currency and vertical semantics before extrusion. Do not treat footprint altitude attributes as building heights.",
       "sampleUrls": [
         "https://servicesvecto3.mern.gouv.qc.ca/geoserver/ReferentielBatiment_Pub/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=ReferentielBatiment_Pub%3AEmpreintes_batiments&maxFeatures=3&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=-73.565%2C45.497%2C-73.545%2C45.515%2CEPSG%3A4326"

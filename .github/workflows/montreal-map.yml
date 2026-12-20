@@ -1,0 +1,68 @@
+name: Montréal map
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check map fixture and preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate schema, attribution and checked-in assets
+        run: |
+          node tools/validate-map.cjs tests/fixtures/montreal-mini.json
+          node tools/check-map.mjs
+          node --test tests/map-contract.test.cjs tests/montreal-preview.test.mjs tests/map-build.test.mjs
+
+  build:
+    name: Rebuild Montréal twice
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install the Debian GIS toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3-gdal python3-numpy proj-data tar zstd
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test offline GIS fixtures
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Cache only checksum-verified source downloads
+        uses: actions/cache@v5
+        with:
+          path: /tmp/montreal-map/raw
+          key: montreal-raw-v1-${{ hashFiles('data/montreal-sources.json') }}
+      - name: Compare builds and verify release files
+        id: map
+        run: |
+          set -eu
+          output=$(python3 -B -m tools.geo.build_map --work /tmp/montreal-map)
+          node tools/check-map.mjs "$output"
+          echo "path=$output" >> "$GITHUB_OUTPUT"
+          echo "version=$(basename "$output")" >> "$GITHUB_OUTPUT"
+          cat "$output/build.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: montreal-MTL1-${{ steps.map.outputs.version }}
+          path: ${{ steps.map.outputs.path }}
+          if-no-files-found: error

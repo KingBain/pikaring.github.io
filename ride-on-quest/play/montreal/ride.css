@@ -58,3 +58,6 @@ progress {position:absolute;bottom:6px;left:3%;width:94%;height:9px;accent-color
 @media (max-height:480px) {
  main:has(label[hidden]) small {display:block;margin-bottom:4px}
 }
+
+#camera-toggle{color:#133e38;white-space:nowrap}
+footer>div{min-width:0}

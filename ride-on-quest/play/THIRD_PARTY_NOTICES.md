@@ -115,3 +115,21 @@ municipal building textures, architectural models or logos. The standalone
 preview uses the bundled Three.js r149 under its existing
 [MIT licence](renderer/vendor/three.LICENSE). These illustrative buildings do
 not reconstruct real properties or represent surveyed building dimensions.
+
+
+## Montréal pilot street population (#35)
+
+The ordinary buildings are original procedural façades from the #34 kit. Stable
+seeds, setbacks and open landmark/turn areas are authored game placement, not
+surveyed streetscape or property boundaries. Existing AQréseau+ roads, MRNF
+terrain and GRHQ water inputs retain their credits and notices above.
+
+`montreal/buildings/footprint.glb` adapts Gouvernement du Québec, MRNF,
+[Référentiel québécois sur les bâtiments](https://www.donneesquebec.ca/recherche/dataset/referentiel_bati),
+feature 8575986, producer Ville de Montréal, edition BATI20260601, retrieved
+20 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The footprint was selected, projected to EPSG:2950, simplified at 0.25 m,
+extruded with a deterministic estimated height and flat roof, and its base
+aligned to the packaged terrain triangles. A limestone colour is applied by
+the renderer. Heights and rooflines are estimates, not surveyed measurements.
+The adjoining `footprint.json` carries provenance, source rings and checksums.

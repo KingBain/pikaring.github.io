@@ -1,5 +1,6 @@
 import {createTerrain} from '../renderer/ui/montreal-view3d.mjs';
 import {circuit} from './circuit.mjs';
+import {createStreetView} from './street-view.mjs';
 
 const $ = selector => document.querySelector(selector);
 const mountain = new URLSearchParams(location.search).get('course') === 'mount-royal';
@@ -9,6 +10,7 @@ const trainer = RQ.trainer;
 const km = m => (m/1000).toFixed(2);
 const status = message => { $('#status').textContent = message; };
 const bike = () => trainer.state.src === 'ble';
+let streetView, streetMode=true;
 let frameId, view, lap, running = false, speed = 0, last, lastSave, useBike;
 function save() {
   try {
@@ -72,8 +74,13 @@ function draw() {
     : Math.max(2700/innerHeight, 1200/innerWidth);
   const camera = running ? {x:pos(1), z:pos(0), zoom:scale/1.5}
     : {x:Math.max(0, (mountain ? 3070 : 4520) - (innerWidth >= 700 ? 190*overview : 0)), z:mountain ? 2250 : 3800, zoom:scale/overview};
-  const frame = view.draw({...camera, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
-  $('#rider').hidden = !running;
+  const inStreet=running && !mountain && streetMode && !!streetView;
+  $('#street-canvas').hidden=!inStreet;$('canvas').hidden=!!inStreet;
+  $('#camera-toggle').textContent=inStreet?'Map view':'Street view';
+  const vx=ride.dir*(b[1]-a[1]),vz=ride.dir*(b[0]-a[0]),headingLength=Math.hypot(vx,vz);
+  const frame = inStreet ? streetView.draw({x:pos(1),z:pos(0),dx:vx/headingLength,dz:vz/headingLength}) :
+    view.draw({...camera, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
+  $('#rider').hidden = !running || inStreet;
   $('#rider').style.transform = 'rotate(' + Math.atan2(ride.dir*(b[1]-a[1]),ride.dir*(a[0]-b[0])) + 'rad)';
   const g = view.graph.grid;
   for (const {label,point} of lap.places) {
@@ -155,7 +162,14 @@ function tick(now) {
 
 try {
   view = await createTerrain(THREE, $('canvas'));
-  status('');
+  let artWarning='';
+  if(!mountain) {
+    try {streetView=await createStreetView(THREE,$('#street-canvas'),view);}
+    catch(error){console.warn('Street art unavailable',error);artWarning='Street art unavailable. Map view is ready.';}
+  }
+  $('#camera-toggle').hidden=mountain || !streetView;
+  $('#camera-toggle').onclick=()=>{streetMode=!streetMode;draw();};
+  status(artWarning);
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); }
   catch { status('Cannot read saved ride. Starting at the waterfront.'); }

@@ -1,0 +1,95 @@
+{
+  "creator": "Gouvernement du Québec, MRNF; Ville de Montréal",
+  "dataset": "Référentiel québécois sur les bâtiments",
+  "edition": "BATI20260601",
+  "source": "https://www.donneesquebec.ca/recherche/dataset/referentiel_bati",
+  "licence": "CC BY 4.0",
+  "retrieved": "2026-12-20",
+  "modifications": "Selected, projected and simplified MRNF footprint; #33 estimated-height extrusion; #35 bases resampled against the actual terrain triangles. Roof height remains estimated.",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "coordinates": "Local EPSG:2950 metres east/south from (296000.5 E, 5044000.5 N); Y metres CGVD28",
+  "terrainSha256": "4dfada6747931a951741a7a5ec07696d637f7182d83107943737edc76887a621",
+  "sourceId": 8575986,
+  "bounds": [
+    [
+      4489.75,
+      3287.48
+    ],
+    [
+      4547.41,
+      3287.48
+    ],
+    [
+      4547.41,
+      3334.28
+    ],
+    [
+      4489.75,
+      3334.28
+    ]
+  ],
+  "rings": [
+    [
+      [
+        4503.61,
+        3317.04
+      ],
+      [
+        4503.47,
+        3317.33
+      ],
+      [
+        4539.46,
+        3334.28
+      ],
+      [
+        4547.41,
+        3314.32
+      ],
+      [
+        4514.78,
+        3295.82
+      ],
+      [
+        4514.91,
+        3295.56
+      ],
+      [
+        4513.99,
+        3295
+      ],
+      [
+        4500.87,
+        3287.48
+      ],
+      [
+        4489.75,
+        3310.28
+      ],
+      [
+        4503.61,
+        3317.04
+      ]
+    ]
+  ],
+  "glb": "footprint.glb",
+  "sha256": "665f98005b8a84339e9680988677e3a43575ceb911883909a4b1374fffc5fb8a",
+  "bytes": 3400,
+  "triangles": 32,
+  "buildings": [
+    {
+      "id": 8575986,
+      "heightMetres": 7,
+      "heightEstimated": true,
+      "roofline": "flat",
+      "rooflineEstimated": true,
+      "groundMinMetres": 19.648731705474855,
+      "groundMaxMetres": 22.968080658721917,
+      "roofMetres": 29.968080658721917,
+      "courtyardCount": 0,
+      "roofAreaMetres2": 1274.5622666242116,
+      "firstIndex": 0,
+      "indexCount": 96
+    }
+  ]
+}

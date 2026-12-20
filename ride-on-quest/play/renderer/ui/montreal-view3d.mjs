@@ -127,5 +127,5 @@ export async function createTerrain(T, canvas) {
       }
     };
   }
-  return {draw, graph, courses: graph.courses};
+  return {draw, graph, grid, shore:shore.image, courses: graph.courses};
 }

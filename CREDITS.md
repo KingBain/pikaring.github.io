@@ -46,3 +46,17 @@ atlas are original work authored for Ride on Quest in 2026. No photographs,
 municipal textures or third-party architectural models were imported. The study
 uses the existing bundled Three.js; its MIT notice remains in the published
 renderer/vendor/three.LICENSE file.
+
+
+### Pilot street population (#35)
+
+The procedural blocks along the Old Port circuit reuse the original #34 façade
+kit with stable road-derived seeds, authored setbacks and sightline reserves.
+Their placement is an artistic interpretation, not a cadastral reconstruction.
+The street view uses the existing AQréseau+ corridors, MRNF terrain and GRHQ
+shoreline under their notices above. One reviewed MRNF building footprint,
+8575986 from BATI20260601 (Ville de Montréal, retrieved 20 December 2026), is
+packaged through the #33 exporter with estimated height and a flat roof. Its
+base is resampled on the actual terrain triangles; a limestone colour is applied
+at runtime. The [population guide](docs/montreal-street-population.md) records
+source separation, reproduction and validation.

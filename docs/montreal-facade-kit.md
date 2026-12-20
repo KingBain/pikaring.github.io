@@ -140,3 +140,8 @@ Chromium 156.0.8078.79 using software WebGL; no page errors occurred.
 [Browser results](montreal-facade-browser-results.json) record viewport sizes
 and full-scene counts. Both screenshots above come from that checked browser
 run, not an offline illustration.
+
+
+The kit is now used by the [starter circuit street population](montreal-street-population.md)
+with stable road IDs, land/road/reserve filtering, terrain-matched foundations
+and resident-chunk detail switching. That guide records the #35 integration.

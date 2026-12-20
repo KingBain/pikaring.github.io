@@ -103,3 +103,24 @@ Visit [the preview PIN page](http://127.0.0.1:8000/#montreal). The normal PIN ro
 Only two geographic files ship in `play/montreal/`. The binary starts with ASCII `MTL1` and concatenates the 36 row-major tiles at 25 m followed by the 36 at 100 m. Each level shares its samples with the near grid. The decoder verifies shared heights and water flags. The renderer varies triangle spacing with screen scale and distance from the focus point. Coarse cells use a triangle fan at fine edges. The 2001 × 2001 monochrome PNG samples the 1 m water mask every 3 m, including both edges. Its northwest sample maps to (0, 0) in the local east/south frame. The shader colours the continuous terrain surface using that mask. Very narrow water features may disappear between samples.
 
 Check all three views, mixed-detail edges, zoom, pan, rotation and missing-asset handling. The preview reads no ride state. Relief exaggeration is visual only. Colour bands suggest land cover and do not represent a vegetation survey.
+
+## Automated map checks and full rebuilds
+
+Every pull request runs **Montréal map** with Node 24. The check validates the synthetic runtime map, exercises invalid schemas and checks the actual preview assets against `data/montreal-assets.json`. It also checks the published notices for the two GIS sources. No GIS download or deployment occurs on pull requests.
+
+After the workflow lands on the default branch, choose **Actions → Montréal map → Run workflow**. The full job uses Debian 13 and checks the installed GIS versions against `environment.yml`. It caches only the raw downloads keyed by the source manifest. The importer verifies every cached input before use. If the verified cache is damaged, delete the corresponding Actions cache and rerun. Review upstream changes before replacing a source pin.
+
+The job rebuilds the terrain pilot, shoreline, tiles and static assets twice. The second pass is offline. Both runs regenerate the outputs even when a previous build exists. A mismatch fails the job. The downloadable `montreal-MTL1-<version>` artifact contains `terrain.bin`, `shore.png`, `THIRD_PARTY_NOTICES.md` and `build.json`. The version is the SHA-256 of the build manifest. The manifest records source and stage hashes along with file checksums. The Pages workflow continues to publish the checked-in site independently.
+
+To repeat the checks from the repository root in the pinned environment, use an external work directory as above.
+
+```sh
+node tools/validate-map.cjs tests/fixtures/montreal-mini.json
+node tools/check-map.mjs
+node --test tests/map-contract.test.cjs tests/montreal-preview.test.mjs tests/map-build.test.mjs
+python -B -m unittest discover -s tests -v
+output=$(python -B -m tools.geo.build_map --work "$work")
+node tools/check-map.mjs "$output"
+```
+
+Add `--offline` to the build command to disallow downloads on both passes. For an intentional asset update, inspect the new preview and credits, copy the two reviewed assets into `ride-on-quest/play/montreal/`, and update their SHA-256 values in `data/montreal-assets.json` from the reviewed `build.json`. Commit them together. The workflow never updates those pins automatically.

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#133e38">
+<title>Old Montréal · Ride on Quest</title>
+<link rel="manifest" href="../../manifest.json">
+<link rel="stylesheet" href="ride.css">
+<script src="../renderer/vendor/three.min.js"></script>
+<script src="../renderer/game/roadnet.js"></script>
+<script src="../renderer/game/ride.js"></script>
+<script src="../renderer/game/save-map.js"></script>
+<script src="../renderer/trainer/protocol.js"></script>
+<script src="../renderer/trainer/phys.js"></script>
+<script src="../renderer/trainer/trainer.js"></script>
+<script type="module" src="pilot.mjs"></script>
+</head>
+<body>
+<canvas aria-label="Old Montréal circuit, north up"></canvas>
+<div id="places"></div>
+<div id="rider" hidden><svg viewBox="0 0 32 32"><path fill="white" d="M16 4 27 27 16 22 5 27Z"/></svg></div>
+<header><a href="./">← Map</a><span id="status" role="status">Loading waterfront…</span></header>
+<main hidden>
+<small>MONTRÉAL &nbsp; / &nbsp; OLD PORT LOOP</small>
+<h1>Old Montréal</h1>
+<p id="summary"></p>
+<p id="route"></p>
+<div id="setup">
+<label>Direction <select id="side"><option value="right">Clockwise</option><option value="left">Counterclockwise</option></select></label>
+<button id="connect">Connect bike</button>
+</div>
+<button id="start" class="primary">Start demo</button>
+<button id="reset" hidden>New ride</button>
+</main>
+<section hidden>
+<div id="cue"></div>
+<div id="checkpoint" role="status"></div>
+<footer>
+<div id="stats"></div>
+<button id="pause">Pause</button>
+<progress aria-label="Loop progress"></progress>
+</footer>
+</section>
+</body>
+</html>

@@ -72,6 +72,13 @@ export function footprint(b) {
 }
 export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
   const segments=roadSegments(graph), reserves=reservations(graph), accepted=[],rejects={road:0,water:0,space:0,slope:0,overlap:0};
+  // Leave the quay between the waterfront attractions and the cycle path open.
+  const plots=landmarks.map(l=>l.bounds);
+  for(const l of landmarks.filter(l=>l.promenade)) {
+    const c=Math.cos(l.yaw),s=Math.sin(l.yaw);
+    plots.push([[-80,-4],[80,-4],[80,26],[-80,26]].map(([x,z])=>
+      [l.x+c*x+s*z,l.z-s*x+c*z]));
+  }
   const used=new Set(graph.courses.find(c=>c.id==='old-port').roads);
   for(const edge of [...graph.roads.edges].filter(e=>used.has(e.id)).sort((a,b)=>a.id.localeCompare(b.id))) {
     const pts=(edge.a<edge.b?edge.pts:[...edge.pts].reverse()).map(([r,c])=>[c*25,r*25]);
@@ -94,7 +101,7 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
           if(poly.some(([x,z])=>x<0||z<0||x>6000||z>6000))continue;
           if(reserves.some(r=>inside([r.x,r.z],poly)||Math.min(...poly.map((v,i)=>pointDistance([r.x,r.z],v,poly[(i+1)%4])))<r.radius)) {rejects.space++;continue;}
           if(segments.some(({a,b})=>polygonDistance(poly,a,b)<policy.roadClearance)) {rejects.road++;continue;}
-          if(landmarks.some(l=>overlap(l.bounds,poly)) || fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;continue;}
+          if(plots.some(bounds=>overlap(bounds,poly)) || fixed.some(f=>overlap(f.bounds,poly)) || accepted.some(a=>Math.hypot(a.x-b.x,a.z-b.z)<35 && overlap(a.bounds,poly))) {rejects.overlap++;continue;}
           const samples=[];let water=false;
           for(let u=-p.width/2-.3;u<=p.width/2+.3+2;u+=2)for(let v=-1.5;v<=b.plan.depth+.3+2;v+=2) {
             const uu=Math.min(u,p.width/2+.3),vv=Math.min(v,b.plan.depth+.3),x=b.x+b.tx*uu-b.tz*vv,z=b.z+b.tz*uu+b.tx*vv;

@@ -88,6 +88,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       await page.evaluate(({road,sign})=>{const l=review.legs.find(l=>l.road===road);review.view.draw(review.pose(l.at+l.len*.25,sign));},{road,sign});
       const file=name+(sign===1?'-forward.png':'-reverse.png');await page.screenshot({path:path.join(out,file)});captures.push(file);
     }
+    for(const [name,road] of [['basilica','aq-85-88215'],['market','aq-97-547777'],['clock','aq-16-23726'],['wheel','aq-16-23724']]) {
+      for(const sign of [1,-1]) {
+        await page.evaluate(({road,sign})=>{
+          const {legs,view,pose,length}=review;
+          const l=legs.find(l=>l.road===road);
+          const at=(l.at+l.len/2-sign*(road==='aq-16-23724'?78:65)+length)%length;
+          view.draw(pose(at,sign));
+        },{road,sign});
+        const file=name+(sign===1?'-forward.png':'-reverse.png');
+        await page.screenshot({path:path.join(out,file)});
+        captures.push(file);
+      }
+    }
+    // Batch updates to resolve sub-millisecond work on the browser clock.
+    // This excludes GPU uploads, rendering, and the rest of the ride.
+    const animation=await page.evaluate(async()=>{
+      const {architecture}=await import('../../assets/landmark/architecture.mjs');
+      const results={};
+      for(const far of [false,true]) {
+        const model=architecture(THREE,'wheel',far);
+        const {spin}=model.userData,times=[];
+        for(let i=0;i<100; i++) {
+          const start=performance.now();
+          for(let j=0;j<1000;j++)spin((i*1000+j)/30);
+          if(i>=10)times.push((performance.now()-start)/1000);
+        }
+        times.sort((a,b)=>a-b);
+        results[far?'far':'near']={medianMs:times[45],p95BatchMeanMs:times[85]};
+      }
+      return results;
+    });
     const reverse=await page.evaluate(async()=>{const {view,pose,length}=review;let count=0;for(let at=length;at>=0;at-=5){view.draw(pose(at,-1));count++;if(count%10===0)await new Promise(requestAnimationFrame);}return count;});
     assert.deepEqual(errors,[]);
     // Optional art failure leaves the existing map ride usable.
@@ -98,7 +129,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     assert.equal(await mountain.locator('#camera-toggle').isHidden(),true);
     const app=await chromium.launchPersistentContext(fs.mkdtempSync(path.join(out,'app-profile-')),{...options,viewport:{width:844,height:390},args:[...options.args,'--app='+base+'/play/montreal/ride.html']});
     try {const p=app.pages()[0];await p.locator('main:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>matchMedia('(display-mode: standalone)').matches),true);await p.locator('#start').click();await p.waitForSelector('#street-canvas[data-ready=true]');await p.evaluate(()=>document.documentElement.requestFullscreen());assert.equal(await p.evaluate(()=>!!document.fullscreenElement),true);await p.screenshot({path:path.join(out,'standalone.png')});}finally{await app.close();}
-    fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({browser:await browser.version(),mode:'headless Chromium software WebGL; phone viewport and app-window emulation only',...summary,...frames,reverseSamples:reverse,captures,errors},null,2)+'\n');
-    console.log(JSON.stringify({...summary,...frames,reverseSamples:reverse,errors}));
+    fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({browser:await browser.version(),mode:'headless Chromium software WebGL; phone viewport and app-window emulation only',...summary,...frames,animation,reverseSamples:reverse,captures,errors},null,2)+'\n');
+    console.log(JSON.stringify({...summary,...frames,animation,reverseSamples:reverse,errors}));
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

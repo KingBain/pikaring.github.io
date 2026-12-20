@@ -1,0 +1,216 @@
+{
+  "manifestVersion": 1,
+  "reviewed": "2026-12-19",
+  "pilot": {
+    "name": "Old Montréal and Old Port screening window",
+    "crs": "OGC:CRS84",
+    "westSouthEastNorth": [
+      -73.565,
+      45.497,
+      -73.545,
+      45.515
+    ]
+  },
+  "licenseTerms": {
+    "CC-BY-4.0": {
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "permissions": "Copy, adapt and redistribute licensed material, including commercially.",
+      "credit": "Identify the publisher and designated creators, title, catalogue URL, edition or access date, licence link and modifications. Keep supplied notices and prior change statements. No implied endorsement or additional legal or technological restrictions on licensed material."
+    }
+  },
+  "sources": [
+    {
+      "id": "terrain",
+      "use": "Bare-earth elevation",
+      "title": "Lidar - Modèles numériques (terrain, canopée, pente, courbe de niveau)",
+      "publisher": "Ministère des Ressources naturelles et des Forêts",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar",
+      "catalogueModified": "2026-11-30",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/IMAGERIE/Produits_derives_LiDAR/Produit_derive_lidar/03-Telechargement/URL_Lidar.geojson"
+      ],
+      "status": "sampled",
+      "evidence": "Two 1 m Float32 MNT sheets meet at 45.5 N. Both report NAD83(CSRS) / MTM zone 8. Inspection used partial TIFF reads, not complete downloads.",
+      "beforeImport": "Verify full file sizes and hashes, acquisition metadata, vertical datum and tile seam. Mask each raster’s own NoData before resampling. Use no elevation-derived water classification.",
+      "indexSha256": "10e657cd1bba00112df2d595c58f3d50f3e074683123f1bc2282a75c90ec7240",
+      "tiles": [
+        {
+          "sheet": "31H05NE",
+          "url": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/IMAGERIE/Produits_derives_LiDAR/31H/31H05NE/MNT_31H05NE.tif",
+          "noDataApprox": -9999,
+          "samplesLonLatMetres": [
+            [
+              -73.555,
+              45.499,
+              13.66
+            ]
+          ]
+        },
+        {
+          "sheet": "31H12SE",
+          "url": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/IMAGERIE/Produits_derives_LiDAR/31H/31H12SE/MNT_31H12SE.tif",
+          "noDataApprox": -3.4028235e+38,
+          "samplesLonLatMetres": [
+            [
+              -73.553,
+              45.507,
+              17.063
+            ],
+            [
+              -73.556,
+              45.504,
+              18.59
+            ],
+            [
+              -73.587,
+              45.504,
+              195.391
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "streets",
+      "use": "Street centre lines",
+      "title": "Géobase - réseau routier",
+      "publisher": "Ville de Montréal",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/vmtl-geobase",
+      "catalogueModified": "2026-12-16",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://donnees.montreal.ca/dataset/984f7a68-ab34-4092-9204-4bdfcca767c5/resource/9d3d60d8-4e7f-493e-8d6a-dcd040319d8d/download/geobase.json",
+        "https://donnees.montreal.ca/dataset/984f7a68-ab34-4092-9204-4bdfcca767c5/resource/cdf491fa-bf3d-4eb1-8692-c9aa1df462cd/download/geobase.csv"
+      ],
+      "status": "attributes-only",
+      "evidence": "The city CSV DataStore returned ID_TRC 1622538, Rue Saint-Paul Ouest, Ville-Marie. Bulk GeoJSON returned HTTP 403 in this environment.",
+      "beforeImport": "Check centre-line geometry, direction and junctions. Join using ID_TRC, not translated street names.",
+      "fallback": "aq",
+      "sampleUrls": [
+        "https://donnees.montreal.ca/api/3/action/datastore_search?resource_id=cdf491fa-bf3d-4eb1-8692-c9aa1df462cd&limit=3&q=Saint-Paul"
+      ]
+    },
+    {
+      "id": "cycling",
+      "use": "Cycle facilities and seasonal attributes",
+      "title": "Réseau cyclable",
+      "publisher": "Ville de Montréal",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/vmtl-pistes-cyclables",
+      "catalogueModified": "2026-12-01",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://donnees.montreal.ca/dataset/5ea29f40-1b5b-4f34-85b3-7c67088ff536/resource/0dc6612a-be66-406b-b2d9-59c9e1c65ebf/download/reseau_cyclable.geojson",
+        "https://donnees.montreal.ca/dataset/5ea29f40-1b5b-4f34-85b3-7c67088ff536/resource/234c8ee4-d9d8-4bb1-b957-3e5cd495a5aa/download/reseau_cyclable.zip"
+      ],
+      "status": "catalogue-only",
+      "evidence": "Montréal agglomeration. GeoJSON and ZIP returned HTTP 403 here. No municipal segment verified.",
+      "beforeImport": "Check the actual pilot segments and seasonal availability. Route verte can supply a corridor only. Design original connectors where necessary.",
+      "fallback": "aq"
+    },
+    {
+      "id": "water",
+      "use": "Shoreline and canal detail",
+      "title": "Hydrographie de l'agglomération de Montréal",
+      "publisher": "Ville de Montréal",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/vmtl-hydrographie",
+      "catalogueModified": "2025-02-24",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://donnees.montreal.ca/fr/dataset/ead1ac6f-f37c-4326-a9b9-4508d94bbc45/resource/b8ea5168-3c97-4de6-ae8d-35d5116731a8/download/hydrographie-2020.gpkg"
+      ],
+      "status": "catalogue-only",
+      "evidence": "Agglomeration hydrography, 2020. GeoPackage returned HTTP 403 here.",
+      "beforeImport": "Check which layers form closed water polygons. Inspect harbour piers, islands and canal locks.",
+      "fallback": "grhq"
+    },
+    {
+      "id": "buildings",
+      "use": "Historic building forms",
+      "title": "Bâtiment 3D 2009 (Maquette CityGML LOD2 avec textures)",
+      "publisher": "Ville de Montréal",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/vmtl-maquette-numerique-batiments-citygml-lod2-avec-textures",
+      "catalogueModified": "2025-02-24",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://donnees.montreal.ca/fr/dataset/68f256ec-6dac-4921-98f9-9826db1a15fa/resource/a86a296f-21c9-425e-a9b3-4b43ee61b24e/download/indexbatiments3d.dxf"
+      ],
+      "status": "catalogue-only",
+      "evidence": "Ville-Marie and Le Sud-Ouest, 2009. DXF index returned HTTP 403 here. No individual CityGML tile selected.",
+      "beforeImport": "Use the index to select intersecting tiles in #32. Read embedded notices and verify any separate imagery, logo or texture rights before reuse. Use original façades meanwhile.",
+      "fallback": "footprints"
+    },
+    {
+      "id": "aq",
+      "use": "Temporary street and cycling geometry fallback",
+      "title": "Adresses Québec",
+      "publisher": "Ministère des Ressources naturelles et des Forêts",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/adresses-quebec",
+      "catalogueModified": "2026-11-30",
+      "license": "CC-BY-4.0",
+      "resources": [],
+      "status": "sampled",
+      "evidence": "Three polylines per query in the pilot. Local road layer 97 includes Rue Saint-Paul Ouest (AQ20260701). Layer 16 includes Route verte - Axe 1, Montréal (AQ20260501).",
+      "beforeImport": "AQréseau+ is transitional. Check availability and successor coverage before pinning inputs. Retain the distributor warning. Do not infer bike access from a street line.",
+      "fallback": "rqtt",
+      "sampleUrls": [
+        "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/AQreseauPlus_WMS/MapServer/97/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&f=json&outSR=4326&maxAllowableOffset=0.0001&resultRecordCount=3",
+        "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/AQreseauPlus_WMS/MapServer/16/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&f=json&outSR=4326&maxAllowableOffset=0.0001&resultRecordCount=3"
+      ],
+      "notice": "Avertissement : Le diffuseur ne peut garantir l’exactitude, la précision ou l’intégralité des données ni ne peut être tenu responsable des conclusions qui découlent de leur utilisation. Ces données n’ont aucune valeur légale."
+    },
+    {
+      "id": "rqtt",
+      "use": "Successor to AQréseau+",
+      "title": "Référentiel québécois du transport terrestre",
+      "publisher": "Ministère des Ressources naturelles et des Forêts",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre",
+      "catalogueModified": "2026-11-30",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/RQTT/OGC(GPKG)/RQTT_GPKG.zip"
+      ],
+      "status": "catalogue-only",
+      "evidence": "Province-wide transport reference. No pilot geometry or cycling attributes verified in this edition.",
+      "beforeImport": "Inspect the GPKG and its notices. Verify street and cycling layers separately before replacing AQ samples."
+    },
+    {
+      "id": "grhq",
+      "use": "Water polygon fallback",
+      "title": "Géobase du réseau hydrographique du Québec (GRHQ)",
+      "publisher": "Ministère des Ressources naturelles et des Forêts",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/grhq",
+      "catalogueModified": "2026-12-18",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://diffusion.mern.gouv.qc.ca/Diffusion/RGQ/Documentation/GRHQ/Index_GRHQ.csv"
+      ],
+      "status": "sampled",
+      "evidence": "Layer 23 reported six intersections including Canal de Lachine and Fleuve Saint-Laurent. Inspected a simplified canal polygon.",
+      "beforeImport": "Use the index to obtain full-resolution source polygons. Verify holes, connectivity and shoreline precision before rasterizing.",
+      "sampleUrls": [
+        "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/GRHQ_WMS/MapServer/23/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=false&f=json",
+        "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/GRHQ_WMS/MapServer/23/query?geometry=-73.565%2C45.497%2C-73.545%2C45.515&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&f=json&outSR=4326&maxAllowableOffset=0.0001&resultRecordCount=1"
+      ]
+    },
+    {
+      "id": "footprints",
+      "use": "Building footprint fallback",
+      "title": "Référentiel québécois sur les bâtiments",
+      "publisher": "Ministère des Ressources naturelles et des Forêts",
+      "catalogue": "https://www.donneesquebec.ca/recherche/dataset/referentiel_bati",
+      "catalogueModified": "2026-11-30",
+      "license": "CC-BY-4.0",
+      "resources": [
+        "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/ReferentielBati/GPKG/RefBati_GPKG.zip"
+      ],
+      "status": "sampled",
+      "evidence": "Three MultiPolygon features in the pilot, version BATI20260601, producer Ville de Montréal. Sample includes IDENTIFIANT 8578610.",
+      "beforeImport": "Credit the feature producers. Check currency and vertical semantics before extrusion. Do not treat footprint altitude attributes as building heights.",
+      "sampleUrls": [
+        "https://servicesvecto3.mern.gouv.qc.ca/geoserver/ReferentielBatiment_Pub/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=ReferentielBatiment_Pub%3AEmpreintes_batiments&maxFeatures=3&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=-73.565%2C45.497%2C-73.545%2C45.515%2CEPSG%3A4326"
+      ],
+      "additionalCredit": "Ville de Montréal for the sampled geometries. Inspect PRODUCTEUR for each selected feature."
+    }
+  ]
+}

@@ -2,6 +2,12 @@
 
 Montréal is the sole target world. Start with a rideable Old Port loop and a Mount Royal climb. Keep the current release playable during development. The [cutover audit](docs/island-dependency-audit.md) tracks the legacy dependencies for #57.
 
+## Integrate Montréal into the original game
+
+Follow the [integration audit](docs/montreal-integration-audit.md) and roadmap #7. Start with #83 (original free ride), then #84 (quest and battle) and #85 (modes and saves). Check new scenery in the integrated scene after #83.
+
+Use the existing game.html and app.js lifecycle, RQ.view3d scene, hero, HUD, trainer, training, RPG, audio and save systems. Share Montréal data and scene builders. Keep the standalone pilot as a comparison tool. Avoid parallel gameplay, clocks, trainer sessions and progression systems. Keep default and pilot entry points working until #57. Isolate experimental writes and verify world and revision before restoring rides.
+
 ## Montréal world design
 
 Build a stylized Montréal Island in the retro style of Ride on Quest. Judge each route from the saddle on a landscape phone. A rider should recognize the district, see the next turn and enjoy the ride between landmarks.
@@ -34,7 +40,7 @@ Link changes to the relevant issue and record verification and any untested beha
 
 ## Maps and attribution
 
-Use the [Montréal contract](docs/montreal-map.md) for new map data. Validate the actual candidate JSON before packaging. The current game reads the generated `play/assets/map/map-data.js` inside the site. Editing adjacent JSON alone does not update it. The replacement generator and runtime integration are follow-up work.
+Use the [Montréal contract](docs/montreal-map.md) for new map data. Validate the actual candidate JSON before packaging. The current game reads the generated `play/assets/map/map-data.js` inside the site. Editing adjacent JSON alone does not update it. For the integrated opt-in, resolve the selected world before any network or save initialization.
 
 For each imported dataset or asset, record the creator, source URL, version or retrieval date, licence and modifications. Check redistribution and attribution requirements before packaging. Keep [credits](CREDITS.md), [third-party notices](ride-on-quest/play/THIRD_PARTY_NOTICES.md) and applicable in-game credits accurate. Include required notices in the published directory because root files are outside the Pages artifact.
 

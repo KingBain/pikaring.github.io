@@ -120,3 +120,33 @@ test('the distant skyline stays outside the local street cache in one mesh',asyn
   }
   g.dispose();mesh.material.dispose();
 });
+
+test('Old Port basins approach the road while leaving the beacon and streets dry',async()=>{
+  const {basins,inBasin,berths,mountHarbour}=await import('../ride-on-quest/play/montreal/harbour.mjs');
+  const segments=roadSegments(graph);
+  for(const rows of basins) {
+    const polygon=[...rows.map(([z,x])=>[x,z]),...rows.map(([z,,x])=>[x,z]).reverse()];
+    const gap=Math.min(...segments.map(s=>polygonDistance(polygon,s.a,s.b)));
+    assert.ok(gap>=10 && gap<18,'leave a paved apron beside each basin');
+  }
+  assert.ok(inBasin(4635,3550));
+  assert.ok(!inBasin(4630,3582));
+  assert.ok(plan.buildings.every(b=>b.bounds.every(([x,z])=>!inBasin(x,z))));
+  for(const [x,z,,length,beam,start] of berths) {
+    assert.equal(basins.filter(rows=>z>=rows[0][0] && z<=rows.at(-1)[0]).length,1);
+    if(start)assert.ok(!inBasin(start,z) && inBasin(x,z));
+    const top=groundAt(grid,x,z)+(length>30?3.8:1.15);
+    for(const dx of [-beam/2,beam/2])for(const dz of [-length/2,length/2])
+      assert.ok(groundAt(grid,x+dx,z+dz)<top);
+  }
+  const scene=new T.Scene(),update=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
+  assert.equal(scene.children.length,basins.length);
+  update(4618,3557,false);
+  assert.ok(scene.children.some(o=>o.visible));
+  for(const mesh of scene.children) {
+    assert.ok(mesh.geometry.index.count/3<1500);
+    assert.ok([...mesh.geometry.attributes.position.array].every(Number.isFinite));
+  }
+  update(1700,3100,true);
+  assert.ok(scene.children.every(o=>!o.visible));
+});

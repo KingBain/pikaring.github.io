@@ -1,5 +1,7 @@
 // A casual prompt only. Anyone can see this PIN or open game.html directly.
 const PIN = '4567';
+// Resolve from this script so both the landing page and old Play links work.
+const game = new URL('game.html', document.currentScript.src);
 const pin = document.querySelector('#pin');
 const error = document.querySelector('#error');
 
@@ -7,10 +9,16 @@ pin.addEventListener('input', () => { error.textContent = ''; });
 pin.form.addEventListener('submit', event => {
   event.preventDefault();
   if (pin.value !== PIN) {
-    error.textContent = 'Incorrect PIN. Try again.';
+    error.textContent = document.documentElement.lang === 'ja'
+      ? '暗証番号が違います。もう一度入力してください。'
+      : 'Incorrect PIN. Try again.';
     pin.value = '';
     pin.focus();
     return;
   }
-  location.replace('game.html' + location.search + location.hash);
+  pin.value = '';
+  game.search = location.search;
+  game.hash = location.hash;
+  if (pin.form.id === 'play') location.assign(game.href);
+  else location.replace(game.href);
 });

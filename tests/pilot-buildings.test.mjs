@@ -197,13 +197,13 @@ test('canopy, canal and park placements are repeatable and respect the street sc
 });
 
 test('street furniture uses the intended surfaces and fails closed without coverage',async()=>{
-  const {permitted,furniture}=await import('../ride-on-quest/play/montreal/furniture.mjs');
+  const {permitted,furniture,furnitureRadius}=await import('../ride-on-quest/play/montreal/furniture.mjs');
   const {surface:S,canopy}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
-  for(const kind of ['sign','hydrant','dock','patio','ring']) {
+  for(const kind of Object.keys(furnitureRadius)) {
     for(const id of [S.unknown,S.water,S.road,S.grass,S.timber,S.gravel,canopy,canopy|S.hardscape])
       assert.equal(permitted(kind,id),false);
     for(const id of [S.cobbles,S.hardscape])assert.equal(permitted(kind,id),kind!=='ring');
-    assert.equal(permitted(kind,S.quay),['sign','hydrant','ring'].includes(kind));
+    assert.equal(permitted(kind,S.quay),!['dock','patio'].includes(kind));
   }
   assert.deepEqual(furniture(graph,grid,wet,null,plan,[],[]),[]);
 });
@@ -230,7 +230,11 @@ test('both ride directions share stable, clear furniture sites and reusable mesh
   for(const [i,{kind,x,y,z}] of items.entries()) {
     const p=[x,z],r=furnitureRadius[kind];
     const road=Math.min(...segments.map(s=>pointDistance(p,s.a,s.b)));
-    if(kind==='sign'||kind==='hydrant')assert.ok(road-r>3.6 && road+r<5.8);
+    if(kind==='plate'||kind==='flag') {
+      // Posts stand on the sidewalk. The broad faces overhang the paving only.
+      assert.ok(road-r>3.6 && road<5.8);
+      if(kind==='plate')assert.ok(graph.roads.edges.some(e=>e.name===items[i].label));
+    } else if(['sign','hydrant','lamp','cone'].includes(kind))assert.ok(road-r>3.6 && road+r<5.8);
     else assert.ok(road-r>5.8);
     assert.equal(y,groundAt(grid,x,z));
     assert.ok(!wet(x,z) && !inBasin(x,z));
@@ -245,7 +249,7 @@ test('both ride directions share stable, clear furniture sites and reusable mesh
   }
   const scene=new T.Scene(),update=mountFurniture(T,scene,items);
   update(4758,3159,false);
-  assert.equal(scene.children.length,5);
+  assert.equal(scene.children.length,Object.keys(furnitureRadius).length);
   assert.ok(scene.children.some(m=>m.visible && m.isInstancedMesh));
   for(const m of scene.children) {
     const r=furnitureRadius[m.name.slice('furniture-'.length)],pos=m.geometry.attributes.position;
@@ -338,4 +342,29 @@ test('second rows close Smith gaps while preserving scenery, turn cues and dry f
     assert.ok(grounded>=8);
     g.dispose();
   }
+});
+
+test('French street legends and flag faces share one atlas and read from either side',async t=>{
+  const {legend,mountSigns}=await import('../ride-on-quest/play/montreal/street-signs.mjs');
+  assert.deepEqual(legend('Rue des Soeurs-Grises'),['RUE','des Sœurs-Grises']);
+  assert.deepEqual(legend('Boulevard Saint-Laurent'),['BOUL.','Saint-Laurent']);
+  assert.deepEqual(legend('Rue Saint-Paul Est'),['RUE','Saint-Paul Est']);
+  assert.deepEqual(legend('Rue Saint-Jacques (Montréal)'),['RUE','Saint-Jacques']);
+  const scene=new T.Scene();
+  assert.equal(mountSigns(T,scene,[]),null);
+  const words=[];
+  const ctx=new Proxy({fillText:s=>words.push(s)},{get:(target,key)=>target[key]??(()=>{})});
+  const previous=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document;});
+  const plate={kind:'plate',x:0,y:0,z:0,angle:0,label:'Rue McGill'};
+  const mesh=mountSigns(T,scene,[plate,{...plate,x:10},{...plate,kind:'flag',label:undefined}]);
+  assert.deepEqual(words,['RUE','McGill']);
+  assert.equal(scene.children.length,1);
+  const {position:p,uv}=mesh.geometry.attributes;
+  assert.equal(p.count,24);
+  for(const i of [0,4])assert.ok((p.getX(i+1)-p.getX(i))*p.getZ(i)>0);
+  assert.ok(uv.getX(0)<uv.getX(1) && uv.getX(4)<uv.getX(5));
+  assert.ok([...uv.array].every(n=>n>=0 && n<=1));
+  mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.dispose();
 });

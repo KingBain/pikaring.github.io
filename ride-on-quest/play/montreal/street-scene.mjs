@@ -1,3 +1,5 @@
+import {furniture} from './furniture.mjs';
+import {mountFurniture} from './furniture-view.mjs';
 import {vegetation,mountVegetation,plantedCover} from './vegetation.mjs';
 import {loadCover} from './land-cover.mjs';
 import {groundLayers,groundGLSL} from './ground-blend.mjs';
@@ -23,7 +25,9 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
     loadCover().catch(error=>{console.warn('Using original terrain colours',error);return null;})
   ]);
   const plants=vegetation(graph,grid,wet,cover,population,landmarks);
-  return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover:plantedCover(cover,plants),plants};
+  const ground=plantedCover(cover,plants);
+  const props=furniture(graph,grid,wet,ground,population,landmarks,plants);
+  return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover:ground,plants,props};
 }
 
 // A compressed downtown backdrop west of the quay, in world metres.
@@ -61,6 +65,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   const material=new T.MeshLambertMaterial({map:atlas});
   const horizon=downtown(T);
   scene.add(horizon);
+  const updateFurniture=mountFurniture(T,scene,assets.props);
   const updatePlants=mountVegetation(T,scene,assets.plants);
   const updateHarbour=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
@@ -156,6 +161,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
       }
     }
     updatePlants(x,z,night);
+    updateFurniture(x,z,night);
     updateHarbour(x,z,night);
     updateLandmarks(x,z,undefined,night);
   }

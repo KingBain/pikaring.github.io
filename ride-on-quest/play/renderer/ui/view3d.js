@@ -313,7 +313,7 @@
     let lighthouse = null, castleLight = null, volcFx = null, lastNight = 0;   // 灯台の灯と光の筋（update(dt, S)）
     const placeAt = name => { const p = (root.RQ.mapData.places || {})[name]; return p && { x: p[1] * cell, z: p[0] * cell }; };
     let lmView = null;
-    const street = city && city.mount(scene);
+    const street = city && city.mount(scene,renderer.capabilities.isWebGL2);
     let SL, SEAU;
     if (street) {
       scene.fog.far=250;

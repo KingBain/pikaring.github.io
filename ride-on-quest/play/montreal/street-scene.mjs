@@ -1,3 +1,5 @@
+import {loadCover} from './land-cover.mjs';
+import {groundLayers,groundGLSL} from './ground-blend.mjs';
 import {batch} from '../assets/landmark/architecture.mjs';
 import {registry,shoreMask,mountLandmarks} from './landmarks.mjs';
 import {paintQuays,mountHarbour} from './harbour.mjs';
@@ -15,8 +17,11 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
     if(!groups.has(b.tile))groups.set(b.tile,[]);
     groups.get(b.tile).push(b);
   }
-  const atlas=await new T.TextureLoader().loadAsync(new URL('facades/atlas.svg',import.meta.url).href);
-  return {graph,grid,shore,footprint,landmarks,population,groups,atlas};
+  const [atlas,cover]=await Promise.all([
+    new T.TextureLoader().loadAsync(new URL('facades/atlas.svg',import.meta.url).href),
+    loadCover().catch(error=>{console.warn('Using original terrain colours',error);return null;})
+  ]);
+  return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover};
 }
 
 // A compressed downtown backdrop west of the quay, in world metres.
@@ -45,7 +50,7 @@ export function downtown(T) {
   return mesh;
 }
 
-export function mountStreet(T,parent,assets,courseId='old-port') {
+export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   const {graph,grid,shore,footprint,landmarks,groups}=assets;
   const scene=new T.Group();
   parent.add(scene);
@@ -62,10 +67,12 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=2048;
   const roadContext=roadCanvas.getContext('2d');
   const roadTexture=new T.CanvasTexture(roadCanvas);roadTexture.flipY=false;roadTexture.minFilter=T.LinearFilter;roadTexture.generateMipmaps=false;
-  const groundMaterial=new T.ShaderMaterial({uniforms:{night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
+  const layers=groundLayers(T,assets.cover,webgl2);
+  const groundMaterial=new T.ShaderMaterial({uniforms:{...layers?.uniforms,night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
     vertexShader:`varying vec2 p; varying vec3 norm; varying float depth,vHeight;
       void main(){p=position.xz;vHeight=position.y;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
     fragmentShader:`uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
+      ${layers?groundGLSL:''}
       void main(){float wet=texture2D(shore,(p/3.+.5)/2001.).r;
       float light=.83+.17*dot(normalize(norm),normalize(vec3(-.4,1.,-.4)));
       vec4 ink=texture2D(roads,(p-origin)/extent);
@@ -90,7 +97,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
       }
       vec3 color=mix(land,river,wet);
       color=mix(color,vec3(.27,.42,.27)*light,smoothstep(65.,120.,vHeight));
-      color=mix(color,ink.rgb,ink.a);
+      ${layers?'color=groundColour(p,color,light,wet,ink);':'color=mix(color,ink.rgb,ink.a);'}
       if(night) {
         color*=vec3(.23,.32,.49);
         if(ink.a>.5)color+=vec3(.07,.08,.09)+vec3(.55,.32,.09)*smoothstep(.06,.16,ink.r-ink.g);
@@ -150,6 +157,7 @@ export function mountStreet(T,parent,assets,courseId='old-port') {
   }
   return {update,stats:()=>({chunks:cache.size,switches}),dispose(){
     parent.remove(scene);
+    layers?.dispose();
     const materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material)materials.add(o.material);});
     for(const m of materials)m.dispose();atlas.dispose();shoreTexture.dispose();roadTexture.dispose();roadCanvas.width=roadCanvas.height=0;
   }};

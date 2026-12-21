@@ -46,5 +46,5 @@ export async function loadGame(RQ,T) {
   const assets=await prepareStreet(T,{grid,graph,shore:shore.image});
   RQ.mapData=map;
   RQ.data.WORLD.island='Montréal';
-  RQ.montreal={net,grid,groundAt:(x,z)=>groundAt(grid,x,z),mount:scene=>mountStreet(T,scene,assets)};
+  RQ.montreal={net,grid,groundAt:(x,z)=>groundAt(grid,x,z),mount:(scene,webgl2)=>mountStreet(T,scene,assets,'old-port',webgl2)};
 }

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
+import {groundLayers} from "../ride-on-quest/play/montreal/ground-blend.mjs";
+import {grid} from "../ride-on-quest/play/montreal/land-cover.mjs";
 import {surface as S,canopy} from '../ride-on-quest/play/montreal/land-cover.mjs';
 import {materials,layerFor,groundPixels,groundTexture,size,metres} from '../ride-on-quest/play/montreal/ground-materials.mjs';
 const T=createRequire(import.meta.url)('../ride-on-quest/play/renderer/vendor/three.min.js');
@@ -73,4 +75,23 @@ test('asphalt stays darker than adjoining stone by day and at night',()=>{
   for(const [light,gap] of [[[1,1,1],40],[[.23,.32,.49],12]])
     for(const id of [S.hardscape,S.quay,S.cobbles])
       assert.ok(brightness(id,light)-brightness(S.road,light)>gap);
+});
+
+test('street terrain allocates nothing without cover or WebGL2 and releases both uploads on exit',()=>{
+  const data=new Uint8Array(grid.width*grid.height);
+  assert.equal(groundLayers(null,null,true),null);
+  assert.equal(groundLayers(null,data,false),null);
+  const layers=groundLayers(T,data,true);
+  const ids=layers.uniforms.coverIds.value,tiles=layers.uniforms.groundTiles.value;
+  assert.equal(ids.image.data,data);
+  assert.deepEqual([ids.image.width,ids.image.height],[grid.width,grid.height]);
+  assert.equal(ids.format,T.RedFormat);
+  assert.equal(ids.unpackAlignment,1);
+  assert.equal(ids.minFilter,T.NearestFilter);
+  assert.equal(ids.magFilter,T.NearestFilter);
+  assert.equal(tiles.image.depth,materials.length);
+  const released=[];
+  for(const t of [ids,tiles])t.addEventListener('dispose',()=>released.push(t));
+  layers.dispose();
+  assert.deepEqual(released,[ids,tiles]);
 });

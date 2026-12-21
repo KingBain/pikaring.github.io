@@ -187,6 +187,11 @@
         place(net.roads[ride.road].name);
         return true;
       },
+      takeWorld() {
+        const current = { ride, v3, host: q('.ride3d'), speed: v };
+        v3 = null; // Ownership moves to RQ.world before this view is disposed.
+        return current;
+      },
       position() { const i = RD.info(ride); return { road: i.road, s: i.s, dir: i.dir }; },   // 今いる所と向き（B：その場から旅に出る）
       // 1秒ごとの記録に足すもの（位置・標高・速さ、ラップの区切り）
       hudInfo() { const i = RD.info(ride); return { ele: i.ele, grade: i.grade, v }; },

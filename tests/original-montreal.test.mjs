@@ -2,12 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from "node:vm";
 import {readFileSync} from 'node:fs';
-import {adaptWorld} from '../ride-on-quest/play/renderer/montreal-game.mjs';
+import {adaptWorld,portEncounter} from '../ride-on-quest/play/renderer/montreal-game.mjs';
 import {decode} from '../ride-on-quest/play/renderer/montreal-grid.mjs';
 import RN from '../ride-on-quest/play/renderer/game/roadnet.js';
 import RD from '../ride-on-quest/play/renderer/game/ride.js';
 import saves from '../ride-on-quest/play/renderer/game/save-map.js';
 
+import C from '../ride-on-quest/play/renderer/game/course.js';
+import B from '../ride-on-quest/play/renderer/game/battle.js';
+import D from '../ride-on-quest/play/renderer/game/data.js';
+import RES from '../ride-on-quest/play/renderer/game/resume.js';
+
+const moving={power:140,cad:88,npc:false};
 const read=file=>readFileSync(new URL('../ride-on-quest/play/montreal/'+file,import.meta.url));
 const graph=JSON.parse(read('roads.json'));
 const grid=decode(Uint8Array.from(read('terrain.bin')).buffer);
@@ -87,4 +93,54 @@ test('opt-in precedes game initialization and confines storage to its revision',
   assert.equal(localStorage['roq.montreal.old-port.v1'],'pilot');
   assert.equal(start(''),undefined);
   assert.match(writes[0],/map-data.js/);
+});
+
+const portRun=heroId=>C.createRun({heroId,cont:true,encounter:portEncounter,rng:()=>.5});
+
+test('Old Port plays one original workout set, then recovers and credits it once',()=>{
+  for(const heroId of D.HERO_PLAY){
+    const run=portRun(heroId);
+    assert.equal(C.fieldFrac(run),D.PLANS[run.planId].warm.frac);
+    assert.equal(run.total,221);
+    const events=[];
+    for(let i=0;i<60;i++)events.push(...C.stepField(run,1,moving));
+    assert.deepEqual(events.filter(e=>e.type==='talkStart').map(e=>e.id),['arrival']);
+    assert.equal(run.seg.type,'battle');
+    const setup=C.battleSetup(run),b=B.createBattle(setup);
+    assert.deepEqual(b.foes.map(f=>f.id),['crow']);
+    assert.equal(B.lengthOf(setup.waves),101);
+    for(let sec=0;sec<101;sec++){
+      assert.equal(B.loadOf(b).erg,b.phase==='reel'?B.targetPower(b):Math.round(b.ftp*D.ERG_REST));
+      B.step(b,1,{power:B.targetPower(b),cad:B.bandCenter(b)});
+    }
+    assert.equal(b.phase,'end');
+    assert.equal(b.wins,1);
+    const result={sec:101,wins:b.wins,defeated:b.defeated,stars:b.stars,crits:b.crits};
+    C.finishBattle(run,result);
+    assert.equal(C.fieldFrac(run),D.ERG_REST);
+    assert.equal(run.stats.stars,3);
+    assert.equal(run.clock,161);
+    for(let i=0;i<20;i++)C.stepField(run,1,moving);
+    const restored=RES.unpackRun(RES.packRun(run),{talkLog:run.talkLog});
+    assert.equal(restored.field.talk.id,'return');
+    C.finishBattle(restored,result);
+    for(let i=0;i<40;i++)C.stepField(restored,1,moving);
+    assert.ok(restored.done);
+    assert.equal(restored.clock,221);
+    assert.equal(restored.stats.fieldSec,120);
+    assert.equal(restored.stats.battles.length,1);
+    assert.equal(restored.stats.stars,3);
+    assert.equal(C.progressOf(restored).setNo,1);
+  }
+});
+
+test('Old Port skip keeps recovery and never awards an unearned set',()=>{
+  const run=portRun('wizard');
+  C.skipField(run);
+  C.finishBattle(run,{skipped:true,sec:8,stars:3});
+  assert.equal(run.total,68);
+  assert.equal(run.stats.stars,0);
+  assert.equal(run.stats.wins,0);
+  assert.equal(run.seg.sec,60);
+  assert.equal(C.progressOf(run).setNo,0);
 });

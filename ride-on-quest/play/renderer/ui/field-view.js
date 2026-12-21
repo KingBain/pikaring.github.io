@@ -36,7 +36,7 @@
     const nextName = seg.home ? t('field.toGoal') : seg.final ? t('field.toBoss', { boss: D.WORLD.boss }) : t('field.toBattle');
     const nextText = left => phaseKey ? t(phaseKey, { t: U.mmss(left) }) : `${nextName} ${U.mmss(left)}`;
     // クールダウンを早く終える（帰り道なら、まとめへ）
-    q('.skip').textContent = seg.home ? t('field.report') : t('field.fight');
+    q('.skip').textContent = seg.home ? t(run.encounter ? 'more.go' : 'field.report') : t('field.fight');
     q('.skip').onclick = () => { if (!ended) onEvents(seg.home ? C.endHome(run) : C.skipField(run)); };
 
     function speaker(talk, who) {

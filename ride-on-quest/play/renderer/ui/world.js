@@ -8,7 +8,7 @@
 (function (root) {
   const RD = root.RQ.ride, TR = root.RQ.trainer, S = TR.state, U = root.RQ.ui;
 
-  function create(screen, { net, start, heroId, dots = 0, force = null, quiet = false, ghosts = [], encounters = null, pace = null, plan = null }) {
+  function create(screen, { net, start, heroId, dots = 0, force = null, quiet = false, ghosts = [], encounters = null, pace = null, plan = null, current = null }) {
     let ghostsNow = ghosts;   // 一緒に走るゴースト（コースを替えたら外す：前のコースの記録なので）
     screen.innerHTML = `
       <div class="world3d"></div>
@@ -17,10 +17,18 @@
       <div class="win pacer-talk" hidden><img class="pt-face" alt=""><div><div class="pt-who"></div><div class="pt-text"></div></div></div>
       <div class="layer"></div>`;
     const q = s => screen.querySelector(s);
-    const ride = RD.createRide({ net, start, minutes: 24 * 60, force, quiet, plan });   // 旅の終わりは旅の側で決める。道は走り続けられる
+    const ride = current ? current.ride : RD.createRide({ net, start, minutes: 24 * 60, force, quiet, plan });   // 旅の終わりは旅の側で決める。道は走り続けられる
+    if (current) {
+      current.host.className = 'world3d';
+      q('.world3d').replaceWith(current.host);
+      ride.total = Infinity;
+    } else if (root.RQ.montreal && Number.isFinite(start.clock) && Number.isFinite(start.ridden)) {
+      ride.clock = start.clock;
+      ride.ridden = start.ridden;
+    }
     root.__rq.worldRide = ride;   // テスト用
     let v3 = null;
-    try { v3 = root.RQ.view3d.create(q('.world3d'), { net, heroId, dots }); }
+    try { v3 = current?.v3 || root.RQ.view3d.create(q('.world3d'), { net, heroId, dots }); }
     catch (e) { console.warn('3D を作れなかった', e); }
     root.__rq.worldV3 = v3;   // テスト用
     RD.setTunnels(ride, net);   // トンネルの中では矢印を出さない（view3d が net.placed を置いたあと）
@@ -35,7 +43,7 @@
       if (ptStop) ptStop(); ptStop = U.typeText(q('.pt-text'), root.RQ.i18n.t('talk.quote', { text: e.line })); ptT = 7;
     }
     const turn = U.turnArrows(screen);
-    let v = 0, placeT = 0, mapT = 0, inBattle = false, clock = 0, gframe = [];
+    let v = current?.speed ?? 0, placeT = 0, mapT = 0, inBattle = false, clock = 0, gframe = [];
     // 旅はいつも ERG。坂は本当の勾配のまま、そのパワーで進む（2026-10-20 ユーザー判断：無限にあるギアが自動で変わり、
     // そのパワーと回転数で坂を登っていることにする。回転数は速さに関係しない）
     const gradeNow = () => RD.info(ride).grade;
@@ -99,6 +107,7 @@
       },
       halt() { v = 0; },   // 自動の一時停止：止まったら速さ 0   // 走行データの表示
       // 1秒ごとの記録に足すもの（位置・標高・速さ、ラップの区切り）
+      checkpoint: () => ({ road: ride.road, s: ride.s, dir: ride.dir, clock: ride.clock, ridden: ride.ridden }),
       extras(kind) { const i = RD.info(ride); return { lat: i.lat, lon: i.lon, alt: Math.round(i.ele * 10) / 10, v, lapKey: kind || 'field', road: i.road, s: Math.round(i.s), dir: i.dir }; },
       dispose() { turn.dispose(); if (v3) v3.dispose(); v3 = null; },
     };

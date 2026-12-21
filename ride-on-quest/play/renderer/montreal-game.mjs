@@ -40,11 +40,21 @@ export function adaptWorld(graph,grid,RN) {
   return {map,net};
 }
 
+export const portEncounter={
+  id:'old-port-crow', foe:'crow', warm:60, recovery:60,
+  intro:{name:'Dockhand',lines:[
+    ['npc','That crow snatched the key to the Clock Tower!'],
+    ['hero','I’ll catch it before it reaches the wheel.']
+  ]},
+  win:'The key is back at the Clock Tower. Thanks for the chase!',
+  miss:'The crow got away. We’ll keep watch on the quay.'
+};
+
 export async function loadGame(RQ,T) {
   const {grid,shore,graph}=await loadTerrain(T);
   const {map,net}=adaptWorld(graph,grid,RQ.roadnet);
   const assets=await prepareStreet(T,{grid,graph,shore:shore.image});
   RQ.mapData=map;
   RQ.data.WORLD.island='Montréal';
-  RQ.montreal={net,grid,groundAt:(x,z)=>groundAt(grid,x,z),mount:(scene,webgl2)=>mountStreet(T,scene,assets,'old-port',webgl2)};
+  RQ.montreal={encounter:portEncounter,net,grid,groundAt:(x,z)=>groundAt(grid,x,z),mount:(scene,webgl2)=>mountStreet(T,scene,assets,'old-port',webgl2)};
 }

@@ -424,13 +424,30 @@ function boot() {
   // 指で押す画面（キーボードが無い）では、キーの文（Esc・E キー）を出さない（2026-11-12 売る前の見直し B8）
   function touchOnly() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches); }
   function setPaused(p) {
+    if (portQuest) portQuest.hidden = !rideS || !!run;
     paused = p && !!(run || trialOn || rideS);
     $('#pause').hidden = !paused;
     $('#pause .hint').textContent = t(touchOnly() ? 'pause.hintTouch' : 'pause.hint');
     $('#b-quit').textContent = trialOn ? t('pause.quitTrial') : t('pause.quit');
     if (paused) TR.setGrade(0);
+    if (city && paused && run) snapshot();
     showErgBtn(); showCourseBtn();
     RQ.music.pause(paused);   // 一時停止のあいだは、曲も止める
+  }
+  const portQuest = city && el('button', '', 'Old Port quest · Clock Tower key');
+  if (portQuest) {
+    portQuest.id = 'port-quest';
+    $('#b-resume').after(portQuest);
+    portQuest.onclick = () => {
+      if (!paused || !rideS || run || !view?.takeWorld) return;
+      const { heroId } = rideS, pos = view.position();
+      const current = view.takeWorld();
+      closeRide(); swap(null); rideS = null;
+      questGhost = outing.ghost;
+      startQuestHere(heroId, settings.minutes, pos, current);
+      setPaused(false);
+      snapshot();
+    };
   }
   $('#b-resume').onclick = () => setPaused(false);
   /* ---------- ERG のオン・オフ（2026-11-07 ユーザー判断「ギアを使いたい人もいるからERGのオンオフを切り替えできるようにしたい」） ----------
@@ -524,7 +541,8 @@ function boot() {
       wrap.appendChild(free);
       screen.appendChild(wrap);
       view={tick(){TR.setGrade(0);}};
-      storeWarn();
+      if (resumeAsk && !resumeSaving) askResume(resumeAsk);
+      else storeWarn();
       return;
     }
     const logo = el('img', 'logo'); logo.src = U.A + 'ui/logo.webp'; logo.alt = 'Ride on Quest';
@@ -1207,7 +1225,7 @@ function boot() {
     if (s.type === 'field') view = RQ.views.field(layer, run, { onEnd: () => nextSegment(), world });
     else {
       view = RQ.views.battle(layer, C.battleSetup(run), {
-        onEnd: r => { C.finishBattle(run, r); nextSegment(); },
+        onEnd: r => { C.finishBattle(run, r); nextSegment(); if (city) snapshot(); },
       });
     }
   }
@@ -1257,20 +1275,26 @@ function boot() {
     closeQuest();
     const layer = world ? world.layer : screen;
     layer.innerHTML = '';
-    view = RQ.views.extra(layer, { mode: 'wait', pct: Math.round(D.ERG_REST * 100), grade: () => (world ? world.grade() : 0), effect: settings.effect / 100,
+    view = RQ.views.extra(layer, { mode: 'wait', pct: city ? settings.ergPct : Math.round(D.ERG_REST * 100), grade: () => (world ? world.grade() : 0), effect: settings.effect / 100,
       km: () => (freeSeg ? span(freeSeg.m).km : 0) }, { onEnd: () => finishOuting(true) });
+    if (city) {
+      freeSeg = { mode: settings.rideMode, m: mark() };
+      view.setMode(freeSeg.mode);
+      snapshot();
+      return;
+    }
     askMoreWin(layer, t(run && run.trial ? 'more.trialDone' : 'more.questDone'), {
       onA: mode => { freeSeg = { mode, m: mark() }; view.setMode(mode); },
       onB: (heroId, minutes) => { const ex = world && world.extras(), pos = ex ? { road: ex.road, s: ex.s, dir: ex.dir } : null; startQuestHere(heroId, minutes, pos); },
     });
   }
   // B：今いる所と向きのまま、新しい旅をはじめから（コース選び・右回り／左回りは出さない）。記録・写真・その日の走りはそのまま続ける
-  function startQuestHere(heroId, minutes, start) {
-    if (city) return;
-    run = C.createRun({ heroId, minutes, prog: heroProg(heroId), talkLog, cont: true, areaNow: areaNow(start) }); run.mark = mark();   // 続けて走る旅：話の記録は同じもの（同じセリフをくり返さない）
+  function startQuestHere(heroId, minutes, start, current = null) {
+    if (city && !current) return;
+    run = C.createRun({ heroId, minutes, encounter: city?.encounter, prog: heroProg(heroId), talkLog, cont: true, areaNow: areaNow(start) }); run.mark = mark();   // 続けて走る旅：話の記録は同じもの（同じセリフをくり返さない）
     const st = start || (world && (e => ({ road: e.road, s: e.s, dir: e.dir }))(world.extras())) || RQ.roadnet.courseStart(net, courseOf(settings.courseId), 'right');
     swap(null); endWorld();
-    world = RQ.world.create(screen, { net, start: st, heroId, dots: dotsNow(), ghosts: [], encounters: RQ.encounters.create({ net, ghosts: [], seed: (Date.now() % 2147483647) | 0 }) });
+    world = RQ.world.create(screen, { net, start: st, current, heroId, dots: dotsNow(), ghosts: [], encounters: city ? null : RQ.encounters.create({ net, ghosts: [], seed: (Date.now() % 2147483647) | 0 }) });
     nextSegment();
   }
   // 最後のまとめ：区切りが1つだけなら今までのまとめ（旅・フリーライド）、2つ以上なら合算のまとめ
@@ -1463,7 +1487,7 @@ function boot() {
     if (o.feel && feelWorth()) return askFeel(o);
     const ftp = U.ftp(), tr = RQ.training.summarize(rec.samples, ftp);
     const recs = loadJSON(RECORD_KEY, []);
-    recs.unshift({ date: rec.date.toLocaleDateString('ja-JP'), day: RQ.habit.dayKey(rec.date), hero: o.hero, course: o.course, min: Math.round(tr.sec / 60), km: (rec.dist / 1000).toFixed(1), avgW: tr.avgP, np: tr.np, tss: tr.tss, kj: tr.kj, cleared: o.cleared });
+    recs.unshift({ ...(city && run?.encounter ? { questStart: rec.t0 } : {}), date: rec.date.toLocaleDateString('ja-JP'), day: RQ.habit.dayKey(rec.date), hero: o.hero, course: o.course, min: Math.round(tr.sec / 60), km: (rec.dist / 1000).toFixed(1), avgW: tr.avgP, np: tr.np, tss: tr.tss, kj: tr.kj, cleared: o.cleared });
     saveJSON(RECORD_KEY, recs.slice(0, 400));   // 続けた日数を数えるので、多めに残す
     // プレイヤーの経験値（TSS）。レベルが上がったら FTP を上げる（次の旅から効く。まとめの計算は今の FTP のまま）
     const pl = loadJSON(PLAYER_KEY, { xp: 0 }), up = RQ.progress.addXp(pl.xp, tr.tss);
@@ -1688,9 +1712,9 @@ function boot() {
   function snapshot() {
     if (!LS || !rec || !(run || trialOn) || !outing) return;
     if (resumeAsk) return;   // 前の控えを聞いている途中・保存している途中は書かない（前の走りを上書きして消さない）
-    const ex = world && world.extras();
+    const ex = !city && world && world.extras();
     if (!RES.save(LS, { kind: trialOn || (run && run.trial) ? 'trial' : 'quest', at: Date.now(), rec, run,
-      pos: ex ? { road: ex.road, s: ex.s, dir: ex.dir } : null, ghost: questGhost, planned: !!(run && !run.cont && questGhost),
+      pos: city ? world?.checkpoint() : ex ? { road: ex.road, s: ex.s, dir: ex.dir } : null, ghost: questGhost, planned: !!(run && (city || !run.cont) && questGhost),
       outing, freeSeg, tod: RQ.tod.sec, talkLog, heroId: run ? run.heroId : trialHero, trialHero, trialInfo, trialStart }, resW)) saveFailed = true;
   }
   function clearResume() { resumeDone(); if (LS) RES.clear(LS); }
@@ -1750,7 +1774,7 @@ function boot() {
       photo = newPhoto('quest', `${course.name}-${D.HEROES[run.heroId].n}`);
       screen.innerHTML = '';
       world = RQ.world.create(screen, { net, start, plan: snap.planned ? RQ.roadnet.coursePlan(net, course, side) : null, heroId: run.heroId, dots: dotsNow(), ghosts: [],
-        encounters: RQ.encounters.create({ net, ghosts: [], seed: (Date.now() % 2147483647) | 0 }) });
+        encounters: city ? null : RQ.encounters.create({ net, ghosts: [], seed: (Date.now() % 2147483647) | 0 }) });
       nextSegment();
     } catch (e) { console.error('控えから続きを走れなかった', e); resumeDone(); leaveRun(); rec = null; showSelect(); rescueFit(snap.rec); }   // FIT だけは書き出す（A1）
   }
@@ -1763,8 +1787,11 @@ function boot() {
   Object.defineProperty(window.__rq, 'ghostList', { get: () => (world && world.ghostList) || (view && view.ghostList) || null });   // テスト用：ゴーストの配列（足すと出る）
   Object.defineProperty(window.__rq, 'ghosts', { get: () => (world && world.ghostsNow && world.ghostsNow()) || (view && view.ghostsNow && view.ghostsNow()) || [] });   // テスト用：いまのゴーストの出方
   // Only discard a successfully decoded short ride. Leave unreadable data intact.
-  const pending = !city && LS && RES.load(LS);
-  if (RES.worthAsking(pending)) resumeAsk = pending;
+  const pending = LS && RES.load(LS);
+  if (city ? pending?.run?.encounter?.id === city.encounter.id && !pending.positionReset &&
+      pending.ghost?.course === 'old-port' && pending.outing?.parts?.[0]?.kind === 'ride' &&
+      !loadJSON(RECORD_KEY, []).some(r => r.questStart === pending.rec.t0)
+    : RES.worthAsking(pending)) resumeAsk = pending;
   else if (pending) RES.clear(LS);
   showSelect();
 }

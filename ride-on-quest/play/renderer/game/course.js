@@ -55,7 +55,7 @@
   // talkLog：道端の NPC の話の記録（npctalk.js。くり返さないため・物語の進み。続けて走る旅では同じものを渡す）
   // cont：続けて走る旅（design.md §4.14 の B）。旅の始めだけの案内（長老の guide）を出さない（2026-10-23 ユーザー指摘）
   // brief：最初に会う人が今日の旅の概要を話す（outline の見通しを作る写しでは false）
-  function createRun({ heroId, minutes = 60, rng = Math.random, prog = newProg(), talkLog = NT.newLog(), cont = false, brief = true, areaNow = null }) {   // areaNow：いる所の地形の地域を返す関数（敵の出る地域。省けば1日の進みで）
+  function createRun({ heroId, minutes = 60, rng = Math.random, prog = newProg(), talkLog = NT.newLog(), cont = false, brief = true, areaNow = null, encounter = null }) {   // areaNow：いる所の地形の地域を返す関数（敵の出る地域。省けば1日の進みで）
     const total = minutes * 60, planId = D.HEROES[heroId].plan, plan = D.PLANS[planId], p = { ...newProg(), ...prog };
     const run = {
       heroId, planId, plan, minutes, rng, total, areaNow, prog: p, day: D.dayOf(planId, p.level), setNo: p.setNo, next: null, talkDefs: {},
@@ -67,6 +67,18 @@
       usedTalks: [], usedMobs: [], pending: null, talkLog, cont, brief, prog0: { ...p },
       stats: { fieldSec: 0, battleSec: 0, wins: 0, fled: 0, talks: 0, missions: 0, missionsTried: 0, stars: 0, dealt: 0, taken: 0, skipped: 0, battles: [] },
     };
+    if (encounter) {
+      // One short set from this hero's training day, without campaign scheduling.
+      const set = run.day.sets[run.setNo % run.day.sets.length];
+      const [wave] = fitSet(set, MIN_BATTLE).waves;
+      run.encounter = encounter;
+      run.next = { kind: 'mob', waves: [{ ...wave, foes: [encounter.foe] }] };
+      run.total = encounter.warm + B.lengthOf(run.next.waves) + encounter.recovery;
+      run.minutes = run.total / 60;
+      run.talkDefs.arrival = encounter.intro;
+      enterField(run, encounter.warm, 'ウォームアップ', false, false, plan.warm.frac);
+      return run;
+    }
     run.short = minutes < 60 ? SHORT[minutes] || SHORT[minutes < 30 ? 15 : minutes < 45 ? 30 : 45] : null;
     const fresh = p.min <= 0, sw = run.short && run.short.warm;
     const warm = Math.min(fresh ? (sw || plan.warm.sec) : REWARM_SEC, sw || Infinity);   // 短い旅は、続きの日でも長くしない
@@ -299,6 +311,12 @@
 
   // final：ボスの前のフィールド。home：ボスを倒したあとの帰り道（終わるとまとめ）。frac：ERG の強さ（FTP 比）
   function enterField(run, sec, label, final, home, frac = run.day.rest.frac) {
+    if (run.encounter) {
+      run.seg = { type: 'field', label, sec, scenes: [], talks: [home ? 'return' : 'arrival'], home, final, frac };
+      run.segNo++;
+      run.field = { t: 0, scene: 0, talk: null, talkIdx: 0, soon: null, talkAt: talkTimes(run) };
+      return;
+    }
     const span = (DAY_SEC - BOSS_BEFORE) / 60, p0 = dayMin(run) / span, p1 = dayMin(run, run.clock + sec + (run.next ? B.lengthOf(run.next.waves) : 0)) / span;
     const scenes = home ? HOME : scenesFor(p0, p1, final);
     // 話す種類は回復の長さで決める（2026-10-22 ユーザー判断。docs/npc-talks.md §2.1）：'npc:島・tips・物語' と、最後に予告（null の所に入る）。
@@ -474,7 +492,7 @@
     if (moving && f.t < s.sec) {
       f.t = Math.min(s.sec, f.t + dt); run.stats.fieldSec += dt;
     }
-    const scene = Math.min(s.scenes.length - 1, Math.floor(f.t / (s.sec / s.scenes.length)));
+    const scene = !s.scenes.length ? 0 : Math.min(s.scenes.length - 1, Math.floor(f.t / (s.sec / s.scenes.length)));
     if (scene !== f.scene) { f.scene = scene; ev.push({ type: 'scene', id: s.scenes[scene] }); }
     // ミッション：決まった秒数、言われた回転数を保つ。回転数と強さは時間とともにまっすぐ変わる。
     // 7割以上できれば成功で、出来ばえで星が1〜3つ
@@ -508,7 +526,7 @@
         if (id) { f.soon = { id }; ev.push({ type: 'talkSoon', id, talk: talkOf(run, id), sec: Math.max(0, at - f.t) }); }
         else f.talkIdx++;   // 話す人がいない：この会話は飛ばす
       }
-      const due = inp.npc == null ? f.t >= at : inp.npc || f.t >= Math.min(s.sec, at + T.NPC_WAIT_SEC);
+      const due = (run.encounter || inp.npc == null) ? f.t >= at : inp.npc || f.t >= Math.min(s.sec, at + T.NPC_WAIT_SEC);
       if (f.soon && due) {
         const id = f.soon.id; f.soon = null; f.talkIdx++;
         run.usedTalks.push(id); run.stats.talks++;
@@ -593,6 +611,7 @@
   // 浮いた時間（その戦闘の長さの残り）は次の回復に回す。ボスをとばしたら、倒していないのでレベルは上がらず、この旅ではもうボスを出さない
   // （1日の分は数え続けるので、次の旅でまたボスが出る）
   function finishBattle(run, { sec = 0, defeated = true, wins = defeated ? 1 : 0, fled = defeated ? 0 : 1, dealt = 0, taken = 0, stars = 0, crits = 0, drums = null, skipped = false } = {}) {
+    if (run.encounter && run.seg?.type !== 'battle') return;
     if (skipped) { defeated = false; wins = 0; fled = 0; dealt = 0; taken = 0; stars = 0; crits = 0; }
     if (drums == null) drums = skipped ? 0 : run.seg.waves.reduce((a, w) => a + w.reels.length, 0);   // 回したドラムの数（勲章の「完璧な旅」）
     const saved = skipped ? Math.max(0, B.lengthOf(run.seg.waves) - sec) : 0;
@@ -602,6 +621,13 @@
     run.stats.wins += wins; run.stats.fled += fled;
     run.stats.dealt += dealt; run.stats.taken += taken;
     run.buffs = {}; run.rival = null; run.pending = null;
+    if (run.encounter) {
+      const { recovery, intro, win, miss } = run.encounter;
+      run.talkDefs.return = { name: intro.name, lines: [['npc', defeated ? win : miss]] };
+      if (!skipped) run.setNo++;
+      run.total = run.clock + recovery;
+      return enterField(run, recovery, '', false, true, D.ERG_REST);
+    }
     if (skipped) {
       if (run.seg.kind === 'boss') run.bossAt = null;
       return planField(run, 'クールダウン', run.day.rest.sec + saved);

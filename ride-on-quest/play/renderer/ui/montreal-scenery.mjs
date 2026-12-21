@@ -1,6 +1,6 @@
 // Pilot coordinates in metres east/south. These ellipses are an artistic
 // mask for the wooded summit and flanks, not surveyed park boundaries.
-function park(x, z) {
+export function park(x, z) {
   return ((x-1800)/740)**2 + ((z-2980)/590)**2 < 1 ||
          ((x-2080)/470)**2 + ((z-2460)/460)**2 < 1;
 }

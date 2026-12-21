@@ -137,3 +137,9 @@ The adjoining `footprint.json` carries provenance, source rings and checksums.
 ### Old Montréal landmarks (#37)
 
 Original Ride on Quest geometry and animation. Exterior references consulted on 20 December 2026 include [Notre-Dame Basilica](https://en.wikipedia.org/wiki/Notre-Dame_Basilica_(Montreal)), [Marché Bonsecours](https://www.marchebonsecours.qc.ca/en/), [Bonsecours Market](https://en.wikipedia.org/wiki/Bonsecours_Market), [Clock Tower](https://en.wikipedia.org/wiki/Montreal_Clock_Tower) and [La Grande Roue](https://lagranderouedemontreal.com/about-us/). Dimensions and placements are adapted for gameplay. No reference imagery or third-party models are bundled.
+
+### Old Port land cover (#93)
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+
+Zanaga et al. (2022), [ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221), tile N45W075, retrieved 20 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Clipped, reprojected and resampled to the Montréal grid. Selected grass, built and tree classes and combined them with Québec GRHQ and AQréseau+ derivatives credited above and authored quay, pier and paving edits. The [derived grid](montreal/old-port.lc) is available under the same licence.

@@ -1,3 +1,4 @@
+import {mountSigns} from './street-signs.mjs';
 import {addBlocks} from './blocks.mjs';
 import {furniture} from './furniture.mjs';
 import {mountFurniture} from './furniture-view.mjs';
@@ -68,6 +69,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   const horizon=downtown(T);
   scene.add(horizon);
   const updateFurniture=mountFurniture(T,scene,assets.props);
+  const signs=mountSigns(T,scene,assets.props);
   const updatePlants=mountVegetation(T,scene,assets.plants);
   const updateHarbour=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
@@ -164,12 +166,14 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
     }
     updatePlants(x,z,night);
     updateFurniture(x,z,night);
+    if(signs)signs.material.color.setScalar(night ? .6 : 1);
     updateHarbour(x,z,night);
     updateLandmarks(x,z,undefined,night);
   }
   return {update,stats:()=>({chunks:cache.size,switches}),dispose(){
     parent.remove(scene);
     layers?.dispose();
+    signs?.material.map.dispose();
     const materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material)materials.add(o.material);});
     for(const m of materials)m.dispose();atlas.dispose();shoreTexture.dispose();roadTexture.dispose();roadCanvas.width=roadCanvas.height=0;
   }};

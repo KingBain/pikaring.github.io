@@ -56,7 +56,13 @@ fs.mkdirSync(out,{recursive:true});
         for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);
       },n);
       data.side=side;data.samples=[];
-      const stops=process.env.REVIEW_DENSITY
+      const approach=side==='left'?6:-6;
+      const stops=process.env.REVIEW_SIGNS
+        ? [['port',134+approach],['wheel',324+approach],['beacon',side==='left'?844:805],['canal',1925+approach],
+           ['mcgill',3317+approach],['square',3810+approach],['notre-dame',4065+approach],
+           ['flag',4335+approach],['boulevard',4402+approach],['cone',4534+approach],
+           ['paul',5068+approach],['turn',5170]]
+        : process.env.REVIEW_DENSITY
         ? [['beacon',853],['south',1450],['bend',1770],['canal',1950],['approach',2360],['smith',2430],
            ['turn',2500],['mcgill',3570],['square',3780],['corner',4328],['paul',4485]]
         : process.env.REVIEW_FURNITURE
@@ -74,18 +80,23 @@ fs.mkdirSync(out,{recursive:true});
         await frames(8);
         const info=await page.evaluate(()=>{
           const renderer=groundReview,gl=renderer.getContext(),r=__rq.ride;
-          let textured=false,furniture=0;
+          let textured=false,furniture=0,legends=0;
           __rq.scene.traverse(o=>{
             if(o.material?.uniforms?.groundTiles?.value)textured=true;
             if(o.visible && o.name.startsWith('furniture-'))furniture+=o.count;
+            if(o.name==='street-legends')legends++;
           });
-          return {distance:r.ridden,road:RQ.ride.info(r).roadName,textured,furniture,
+          return {distance:r.ridden,road:RQ.ride.info(r).roadName,textured,furniture,legends,
             triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,error:gl.getError()};
         });
         assert.equal(info.error,0);
         assert.equal(info.textured,mode==='after' || mode==='baseline');
         if(process.env.REVIEW_FURNITURE)
           assert.equal(info.furniture>0,mode==='after'||mode==='webgl1');
+        if(process.env.REVIEW_SIGNS) {
+          assert.equal(info.legends,mode==='after'||mode==='webgl1'?1:0);
+          if(side==='left' && name==='turn')assert.ok(await page.locator('.turn.urban').isVisible());
+        }
         data.samples.push(info);
         await page.screenshot({path:out+'/'+side+'-'+name+'.png'});
         if(name==='beacon') {

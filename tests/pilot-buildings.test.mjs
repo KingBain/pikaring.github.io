@@ -254,3 +254,88 @@ test('both ride directions share stable, clear furniture sites and reusable mesh
   update(1700,3100,true);
   assert.ok(scene.children.every(m=>!m.visible));
 });
+
+// Sample both sides every 10 m. Exclude the river-facing side until Rue Smith.
+// This measures gaps between ordinary building anchors, not visual occlusion.
+function streetGaps(buildings) {
+  const course=graph.courses.find(c=>c.id==='old-port');
+  const byId=new Map(graph.roads.edges.map(e=>[e.id,e]));
+  const gaps=[];
+  let distance=0,at=0,samples=0;
+  for(const [i,id] of course.roads.entries()){
+    const edge=byId.get(id),pts=course.directions[i]===1?edge.pts:[...edge.pts].reverse();
+    for(let j=1;j<pts.length;j++){
+      const [r,c]=pts[j-1],[s,d]=pts[j],length=25*Math.hypot(d-c,s-r);
+      if(!length)continue;
+      const dx=25*(d-c)/length,dz=25*(s-r)/length;
+      for(;at<distance+length;at+=10){
+        const x=c*25+(at-distance)*dx,z=r*25+(at-distance)*dz;
+        for(const side of [-1,1]){
+          if(side===1 && at<2350)continue;
+          samples++;
+          if(!buildings.some(b=>Math.abs((b.x-x)*dx+(b.z-z)*dz)<24 &&
+            side*((b.x-x)*dz-(b.z-z)*dx)>0 && Math.hypot(b.x-x,b.z-z)<85))gaps.push({at,street:edge.name});
+        }
+      }
+      distance+=length;
+    }
+  }
+  return {samples,gaps};
+}
+
+test('second rows close Smith gaps while preserving scenery, turn cues and dry foundations',async t=>{
+  const {addBlocks}=await import('../ride-on-quest/play/montreal/blocks.mjs');
+  const {registry}=await import('../ride-on-quest/play/montreal/landmarks.mjs');
+  const {vegetation,plantedCover,plantRadius}=await import('../ride-on-quest/play/montreal/vegetation.mjs');
+  const {furniture,furnitureRadius}=await import('../ride-on-quest/play/montreal/furniture.mjs');
+  const {decodeCover}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
+  const {inBasin}=await import('../ride-on-quest/play/montreal/harbour.mjs');
+  // Optionally use the shipped 2001 × 2001 grayscale shore for the visual audit.
+  const mask=process.env.SHORE_GRAY && fs.readFileSync(process.env.SHORE_GRAY);
+  if(mask)assert.equal(mask.length,2001*2001);
+  const water=mask?(x,z)=>mask[2001*Math.round(z/3)+Math.round(x/3)]>127:wet;
+  const landmarks=registry(graph,grid,mask?water:()=>false,[fixed]);
+  const initial=populate(graph,grid,water,[fixed],landmarks);
+  const cover=decodeCover(read('old-port.lc'));
+  const plants=vegetation(graph,grid,water,cover,initial,landmarks);
+  const ground=plantedCover(cover,plants);
+  const props=furniture(graph,grid,water,ground,initial,landmarks,plants);
+  function build(data) {
+    const copy=structuredClone(initial);
+    addBlocks(graph,grid,water,data,copy,landmarks,plants,props);
+    return copy;
+  }
+  const result=build(ground);
+  assert.deepEqual(result,build(ground));
+  assert.deepEqual(build(null),initial);
+  const n=initial.buildings.length,extra=result.buildings.slice(n);
+  assert.deepEqual(result.buildings.slice(0,n).map(({exposed,...b})=>b),initial.buildings);
+  assert.equal(new Set(result.buildings.map(b=>b.id)).size,result.buildings.length);
+  const before=streetGaps(initial.buildings),after=streetGaps(result.buildings);
+  t.diagnostic(`${n} + ${extra.length} buildings, gaps ${before.gaps.length} to ${after.gaps.length} of ${after.samples}`);
+  assert.ok(after.gaps.length<before.gaps.length*.65);
+  assert.ok(before.gaps.some(q=>q.street==="Rue Smith"));
+  assert.ok(!after.gaps.some(q=>q.street==="Rue Smith"));
+  // The turn into Rue Ann borders a planted space. Keep that sightline open.
+  assert.ok(after.gaps.filter(q=>q.at>=2410 && q.at<2520).length<=1);
+  const roads=roadSegments(graph);
+  for(const b of extra) {
+    assert.ok(b.groundMax-b.groundMin<=result.policy.maxSlope);
+    assert.ok(b.bounds.every(([x,z])=>!water(x,z)&&!inBasin(x,z)));
+    assert.ok(roads.every(s=>polygonDistance(b.bounds,s.a,s.b)>=6));
+    assert.ok([...landmarks,fixed,...result.buildings].every(q=>q===b||!overlap(q.bounds,b.bounds)));
+    const clear=({x,z},r)=>!inside([x,z],b.bounds)&&b.bounds.every((v,i)=>
+      pointDistance([x,z],v,b.bounds[(i+1)%4])>=r);
+    assert.ok(result.reserves.every(q=>clear(q,q.radius)));
+    assert.ok(plants.every(q=>Math.abs(q.x-b.x)>25||clear(q,plantRadius[q.kind])));
+    assert.ok(props.every(q=>clear(q,furnitureRadius[q.kind])));
+    const g=chunkGeometry(T,[b],grid,true),p=g.attributes.position;
+    let grounded=0;
+    for(let i=0;i<p.count;i++)if(p.getY(i)<=b.base+.2){
+      assert.ok(Math.abs(p.getY(i)-groundAt(grid,p.getX(i),p.getZ(i))+.15)<.002);
+      grounded++;
+    }
+    assert.ok(grounded>=8);
+    g.dispose();
+  }
+});

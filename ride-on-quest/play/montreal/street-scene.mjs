@@ -1,3 +1,4 @@
+import {addBlocks} from './blocks.mjs';
 import {furniture} from './furniture.mjs';
 import {mountFurniture} from './furniture-view.mjs';
 import {vegetation,mountVegetation,plantedCover} from './vegetation.mjs';
@@ -16,10 +17,6 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
   const footprint=readFootprint(T,await (await required(fixed.glb)).arrayBuffer());
   const landmarks=registry(graph,grid,wet,[fixed]);
   const population=populate(graph,grid,wet,[fixed],landmarks),groups=new Map();
-  for(const b of population.buildings) {
-    if(!groups.has(b.tile))groups.set(b.tile,[]);
-    groups.get(b.tile).push(b);
-  }
   const [atlas,cover]=await Promise.all([
     new T.TextureLoader().loadAsync(new URL('facades/atlas.svg',import.meta.url).href),
     loadCover().catch(error=>{console.warn('Using original terrain colours',error);return null;})
@@ -27,6 +24,11 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
   const plants=vegetation(graph,grid,wet,cover,population,landmarks);
   const ground=plantedCover(cover,plants);
   const props=furniture(graph,grid,wet,ground,population,landmarks,plants);
+  addBlocks(graph,grid,wet,ground,population,landmarks,plants,props);
+  for(const b of population.buildings) {
+    if(!groups.has(b.tile))groups.set(b.tile,[]);
+    groups.get(b.tile).push(b);
+  }
   return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover:ground,plants,props};
 }
 

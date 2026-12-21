@@ -115,6 +115,14 @@ export function createKit(T) {
         box(.07,1.85,.08,dx,y,-.42,'trim');
       }
     }
+    for(const side of b.exposed||[]) {
+      const sx=x+(side>0?w:0)+.06*side;
+      const bays=d>=9?3:2;
+      for(let f=0;f<floors;f++)for(let i=0;i<bays;i++) {
+        const pane=new T.PlaneGeometry(1.05,1.85).rotateY(side*Math.PI/2);
+        add(pane,'glass',sx,4.9+f*3.2,(i+.5)*d/bays);
+      }
+    }
     if(b.shop) {
       if(low) box(w-.7,2.7,.12,x+w/2,1.5,-.18,'timber');
       else storefront(b);

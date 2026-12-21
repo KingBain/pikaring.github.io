@@ -56,7 +56,10 @@ fs.mkdirSync(out,{recursive:true});
         for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);
       },n);
       data.side=side;data.samples=[];
-      const stops=process.env.REVIEW_FURNITURE
+      const stops=process.env.REVIEW_DENSITY
+        ? [['beacon',853],['south',1450],['bend',1770],['canal',1950],['approach',2360],['smith',2430],
+           ['turn',2500],['mcgill',3570],['square',3780],['corner',4328],['paul',4485]]
+        : process.env.REVIEW_FURNITURE
         ? [['quay',216],['wheel',364],['docks',430],['beacon',853],['market',4030],
            ['corner',side==='left'?4355:4328],['terrace',4485],['shops',4631]]
         : process.env.REVIEW_PLANTS

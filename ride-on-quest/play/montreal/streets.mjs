@@ -71,8 +71,9 @@ export function footprint(b) {
     [b.plan.width/2+.3,b.plan.depth+.3],[-b.plan.width/2-.3,b.plan.depth+.3]].map(([u,v])=>
       [b.x+b.tx*u-b.tz*v,b.z+b.tz*u+b.tx*v]);
 }
-export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
-  const segments=roadSegments(graph), reserves=reservations(graph), accepted=[],rejects={road:0,water:0,space:0,slope:0,overlap:0};
+// Both passes share the same road, slope, water and reservation checks.
+export function plotter(graph,grid,wet,landmarks,{buildings:accepted,reserves,fixed,rejects}) {
+  const segments=roadSegments(graph);
   // Leave the quay between the waterfront attractions and the cycle path open.
   const plots=landmarks.map(l=>l.bounds);
   for(const l of landmarks.filter(l=>l.promenade)) {
@@ -81,7 +82,7 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
       [l.x+c*x+s*z,l.z-s*x+c*z]));
   }
   // Reject distant roads before the more expensive polygon checks.
-  function place(b) {
+  return function place(b) {
     const poly=footprint(b);
     if(poly.some(([x,z])=>x<0||z<0||x>6000||z>6000))return;
     if(reserves.some(r=>inside([r.x,r.z],poly)||Math.min(...poly.map((v,i)=>pointDistance([r.x,r.z],v,poly[(i+1)%4])))<r.radius)) {rejects.space++;return;}
@@ -102,7 +103,13 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
     b.base=max+.05;b.groundMin=min;b.groundMax=max;b.bounds=poly;
     b.tile=Math.floor(b.x/policy.tile)+'-'+Math.floor(b.z/policy.tile);
     accepted.push(b);
-  }
+    return true;
+  };
+}
+
+export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
+  const population={policy,buildings:[],reserves:reservations(graph),rejects:{road:0,water:0,space:0,slope:0,overlap:0},fixed};
+  const place=plotter(graph,grid,wet,landmarks,population);
   const used=new Set(graph.courses.find(c=>c.id==='old-port').roads);
   const streets=graph.roads.edges.filter(e=>used.has(e.id)).sort((a,b)=>a.id.localeCompare(b.id));
   for(const edge of streets) {
@@ -159,16 +166,19 @@ export function populate(graph,grid,wet=()=>false,fixed=[],landmarks=[]) {
       }
     }
   }
-  return {policy,buildings:accepted,reserves,rejects,fixed};
+  return population;
 }
 export function chunkGeometry(T,buildings,grid,low=false) {
   const ps=[],ns=[],uvs=[],indices=[];
   // Infill keeps the simpler mesh even in close chunks to bound geometry costs.
   for(const b of buildings) {
-    const g=buildBlock(T,[b.plan],low || b.row!==undefined),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,offset=ps.length/3;
+    const plan=b.exposed?.length ? {...b.plan,exposed:b.exposed} : b.plan;
+    const g=buildBlock(T,[plan],low || b.row!==undefined);
+    const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,offset=ps.length/3;
     for(let i=0;i<p.count;i++) {
       const x=b.x+b.tx*p.getX(i)-b.tz*p.getZ(i),z=b.z+b.tz*p.getX(i)+b.tx*p.getZ(i);
-      const y=p.getY(i)<.001 ? groundAt(grid,x,z)-.15 : b.base+p.getY(i);
+      // Sink low-detail door and shop thresholds into each terraced foundation.
+      const y=p.getY(i)<(b.row===3 ? .2 : .001) ? groundAt(grid,x,z)-.15 : b.base+p.getY(i);
       ps.push(x,y,z);ns.push(b.tx*n.getX(i)-b.tz*n.getZ(i),n.getY(i),b.tz*n.getX(i)+b.tx*n.getZ(i));uvs.push(uv.getX(i),uv.getY(i));
     }
     for(const i of g.index.array)indices.push(i+offset);

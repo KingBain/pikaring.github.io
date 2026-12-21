@@ -10,7 +10,7 @@ export async function createStreetView(T,canvas,data,courseId='old-port') {
   const ambient=new T.HemisphereLight('#fff7df','#617c70',.9);scene.add(ambient);
   const sun=new T.DirectionalLight('#fff1d1',.8);sun.position.set(-30,60,-35);scene.add(sun);
   const camera=new T.PerspectiveCamera(68,1,.1,4000);
-  const street=mountStreet(T,scene,assets,courseId);
+  const street=mountStreet(T,scene,assets,courseId,renderer.capabilities.isWebGL2);
   let previousNight=false;
   function draw({x,z,dx,dz,night=false}) {
     if(previousNight!==night) {

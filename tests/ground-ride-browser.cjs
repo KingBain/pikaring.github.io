@@ -56,7 +56,10 @@ fs.mkdirSync(out,{recursive:true});
         for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);
       },n);
       data.side=side;data.samples=[];
-      const stops=process.env.REVIEW_PLANTS
+      const stops=process.env.REVIEW_FURNITURE
+        ? [['quay',216],['wheel',364],['docks',430],['beacon',853],['market',4030],
+           ['corner',side==='left'?4355:4328],['terrace',4485],['shops',4631]]
+        : process.env.REVIEW_PLANTS
         ? [['wheel',360],['beacon',853],['green',1380],['bank',1770],['canal',1950],
            ['smith',2430],['urban',3570],['inland',4361]]
         : [['marina',210],['beacon',853],['inland',4361]];
@@ -68,13 +71,18 @@ fs.mkdirSync(out,{recursive:true});
         await frames(8);
         const info=await page.evaluate(()=>{
           const renderer=groundReview,gl=renderer.getContext(),r=__rq.ride;
-          let textured=false;
-          __rq.scene.traverse(o=>{if(o.material?.uniforms?.groundTiles?.value)textured=true});
-          return {distance:r.ridden,road:RQ.ride.info(r).roadName,textured,
+          let textured=false,furniture=0;
+          __rq.scene.traverse(o=>{
+            if(o.material?.uniforms?.groundTiles?.value)textured=true;
+            if(o.visible && o.name.startsWith('furniture-'))furniture+=o.count;
+          });
+          return {distance:r.ridden,road:RQ.ride.info(r).roadName,textured,furniture,
             triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,error:gl.getError()};
         });
         assert.equal(info.error,0);
-        assert.equal(info.textured,mode==='after');
+        assert.equal(info.textured,mode==='after' || mode==='baseline');
+        if(process.env.REVIEW_FURNITURE)
+          assert.equal(info.furniture>0,mode==='after'||mode==='webgl1');
         data.samples.push(info);
         await page.screenshot({path:out+'/'+side+'-'+name+'.png'});
         if(name==='beacon') {

@@ -1,3 +1,4 @@
+import {mountInstances} from './street-instances.mjs';
 import {scenery,park} from '../renderer/ui/montreal-scenery.mjs';
 import {sample,grid as crop,canopy,surfaceMask,surface as S} from './land-cover.mjs';
 import {berths,inBasin} from './harbour.mjs';
@@ -6,7 +7,7 @@ import {random} from './facades/kit.mjs';
 import {batch} from '../assets/landmark/architecture.mjs';
 
 // Radii include the widest crown at maximum scale.
-const radius={maple:3.4,birch:2.4,pine:2.6,shrub:1.7,rocks:2};
+export const plantRadius={maple:3.4,birch:2.4,pine:2.6,shrub:1.7,rocks:2};
 const protectedGround=new Set([S.water,S.road,S.timber,S.quay,S.cobbles,S.gravel]);
 export function vegetation(graph,grid,wet,cover,population,landmarks) {
   const roads=roadSegments(graph),items=[];
@@ -28,7 +29,7 @@ export function vegetation(graph,grid,wet,cover,population,landmarks) {
   });
   const surface=(x,z)=>sample(cover,x,z)&surfaceMask;
   function add({x,z,kind,size,angle}) {
-    const r=radius[kind],p=[x,z];
+    const r=plantRadius[kind],p=[x,z];
     if(!r || protectedGround.has(surface(x,z)))return;
     // Leave open water visible from the promenade and the lookout.
     if(r>2 && (riverSide(x,z) || Math.hypot(x-1730,z-3103)<65))return;
@@ -47,7 +48,7 @@ export function vegetation(graph,grid,wet,cover,population,landmarks) {
     const key=Math.floor(x/8)+1024*Math.floor(z/8);
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const nearby=buckets.get(key+i+1024*j);
-      if(nearby?.some(q=>Math.hypot(q.x-x,q.z-z)<radius[q.kind]+r))return;
+      if(nearby?.some(q=>Math.hypot(q.x-x,q.z-z)<plantRadius[q.kind]+r))return;
     }
     const item={x,z,kind,size,angle,y:groundAt(grid,x,z)};
     if(!buckets.has(key))buckets.set(key,[]);
@@ -157,36 +158,5 @@ function model(T,kind) {
 }
 
 export function mountVegetation(T,scene,items) {
-  const transform=new T.Object3D();
-  const groups=Object.keys(radius).map(kind=>{
-    const plants=items.filter(p=>p.kind===kind);
-    const {geometry,material}=model(T,kind);
-    const mesh=new T.InstancedMesh(geometry,material,plants.length);
-    mesh.name='vegetation-'+kind;
-    mesh.frustumCulled=false;
-    scene.add(mesh);
-    return {mesh,plants};
-  });
-  // Refill only after crossing a 40 m cell. The extra ring is beyond
-  // the 250 m fog limit, even at the far corner of a cell.
-  let lastX,lastZ;
-  return (x,z,night)=>{
-    const cx=Math.floor(x/40)*40+20,cz=Math.floor(z/40)*40+20;
-    for(const {mesh,plants} of groups) {
-      mesh.material.color.setScalar(night?.16:1);
-      if(cx===lastX && cz===lastZ)continue;
-      mesh.count=0;
-      for(const p of plants) {
-        if((p.x-cx)**2+(p.z-cz)**2>290**2)continue;
-        transform.position.set(p.x,p.y,p.z);
-        transform.rotation.y=p.angle;
-        transform.scale.setScalar(p.size);
-        transform.updateMatrix();
-        mesh.setMatrixAt(mesh.count++,transform.matrix);
-      }
-      mesh.visible=mesh.count>0;
-      mesh.instanceMatrix.needsUpdate=true;
-    }
-    lastX=cx;lastZ=cz;
-  };
+  return mountInstances(T,scene,items,'vegetation',model);
 }

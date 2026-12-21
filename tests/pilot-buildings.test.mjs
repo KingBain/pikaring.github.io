@@ -195,3 +195,62 @@ test('canopy, canal and park placements are repeatable and respect the street sc
   update(1750,2450,false);
   assert.ok(scene.children.find(m=>m.name==='vegetation-pine').visible);
 });
+
+test('street furniture uses the intended surfaces and fails closed without coverage',async()=>{
+  const {permitted,furniture}=await import('../ride-on-quest/play/montreal/furniture.mjs');
+  const {surface:S,canopy}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
+  for(const kind of ['sign','hydrant','dock','patio','ring']) {
+    for(const id of [S.unknown,S.water,S.road,S.grass,S.timber,S.gravel,canopy,canopy|S.hardscape])
+      assert.equal(permitted(kind,id),false);
+    for(const id of [S.cobbles,S.hardscape])assert.equal(permitted(kind,id),kind!=='ring');
+    assert.equal(permitted(kind,S.quay),['sign','hydrant','ring'].includes(kind));
+  }
+  assert.deepEqual(furniture(graph,grid,wet,null,plan,[],[]),[]);
+});
+
+test('both ride directions share stable, clear furniture sites and reusable meshes',async()=>{
+  const {furniture,furnitureRadius}=await import('../ride-on-quest/play/montreal/furniture.mjs');
+  const {mountFurniture}=await import('../ride-on-quest/play/montreal/furniture-view.mjs');
+  const {vegetation,plantRadius,plantedCover}=await import('../ride-on-quest/play/montreal/vegetation.mjs');
+  const {registry}=await import('../ride-on-quest/play/montreal/landmarks.mjs');
+  const {basins,mooringPosts,berths,inBasin}=await import('../ride-on-quest/play/montreal/harbour.mjs');
+  const {decodeCover}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
+  const landmarks=registry(graph,grid,()=>false,[fixed]);
+  const population=populate(graph,grid,wet,[fixed],landmarks);
+  const cover=decodeCover(read('old-port.lc'));
+  const plants=vegetation(graph,grid,wet,cover,population,landmarks);
+  const ground=plantedCover(cover,plants);
+  const run=(g,data)=>furniture(g,grid,wet,data,population,landmarks,plants);
+  const items=run(graph,ground);
+  assert.deepEqual(run(graph,new Uint8Array(cover.length)),[]);
+  assert.deepEqual(items,run({...graph,roads:{...graph.roads,edges:[...graph.roads.edges].reverse()}},ground));
+  assert.deepEqual(new Set(items.map(p=>p.kind)),new Set(Object.keys(furnitureRadius)));
+  const segments=roadSegments(graph),posts=basins.flatMap(mooringPosts);
+  const plots=[fixed,...landmarks,...population.buildings];
+  for(const [i,{kind,x,y,z}] of items.entries()) {
+    const p=[x,z],r=furnitureRadius[kind];
+    const road=Math.min(...segments.map(s=>pointDistance(p,s.a,s.b)));
+    if(kind==='sign'||kind==='hydrant')assert.ok(road-r>3.6 && road+r<5.8);
+    else assert.ok(road-r>5.8);
+    assert.equal(y,groundAt(grid,x,z));
+    assert.ok(!wet(x,z) && !inBasin(x,z));
+    assert.ok(!population.reserves.some(q=>Math.hypot(x-q.x,z-q.z)<q.radius+r));
+    assert.ok(!plots.some(q=>inside(p,q.bounds)||q.bounds.some((v,j)=>
+      pointDistance(p,v,q.bounds[(j+1)%q.bounds.length])<r)));
+    assert.ok(!plants.some(q=>Math.hypot(q.x-x,q.z-z)<plantRadius[q.kind]+r));
+    assert.ok(!posts.some(([a,b])=>Math.hypot(x-a,z-b)<r+2));
+    assert.ok(!berths.some(([bx,bz,,len,beam,start])=>x+r>=(start??bx-beam/2) &&
+      x-r<=bx+beam/2 && Math.abs(z-bz)<len/2+r));
+    assert.ok(!items.slice(0,i).some(q=>Math.hypot(x-q.x,z-q.z)<r+furnitureRadius[q.kind]));
+  }
+  const scene=new T.Scene(),update=mountFurniture(T,scene,items);
+  update(4758,3159,false);
+  assert.equal(scene.children.length,5);
+  assert.ok(scene.children.some(m=>m.visible && m.isInstancedMesh));
+  for(const m of scene.children) {
+    const r=furnitureRadius[m.name.slice('furniture-'.length)],pos=m.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++)assert.ok(Math.hypot(pos.getX(i),pos.getZ(i))<=r,m.name);
+  }
+  update(1700,3100,true);
+  assert.ok(scene.children.every(m=>!m.visible));
+});

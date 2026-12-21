@@ -122,6 +122,18 @@ function vessel(T,parts,height,[x,z,kind,length,beam,start]) {
   }
 }
 
+export function mooringPosts(rows) {
+  const posts=[];
+  for(let i=1;i<rows.length;i++) {
+    const [a,left]=rows[i-1],[b,right]=rows[i];
+    for(let z=a+6;z<b;z+=18) {
+      if(berths.some(berth=>berth[5] && Math.abs(berth[1]-z)<3))continue;
+      posts.push([left+(right-left)*(z-a)/(b-a)-.45,z]);
+    }
+  }
+  return posts;
+}
+
 export function mountHarbour(T,scene,height) {
   // One draw per basin, including its mooring posts and timber decks.
   const groups=[];
@@ -129,14 +141,10 @@ export function mountHarbour(T,scene,height) {
     const parts=batch(T);
     const local=berths.filter(([,z])=>z>=rows[0][0] && z<=rows.at(-1)[0]);
     for(const berth of local)vessel(T,parts,height,berth);
-    for(let i=1;i<rows.length;i++) {
-      const [a,left]=rows[i-1],[b,right]=rows[i];
-      for(let z=a+6;z<b;z+=18) {
-        if(local.some(berth=>berth[5] && Math.abs(berth[1]-z)<3))continue;
-        const x=left+(right-left)*(z-a)/(b-a)-.45,y=height(x,z);
-        parts.box(0x243645,.48,1.12,.48,x,y+.42,z);
-        parts.box(0xeeb436,.67,.24,.67,x,y+.99,z);
-      }
+    for(const [x,z] of mooringPosts(rows)) {
+      const y=height(x,z);
+      parts.box(0x243645,.48,1.12,.48,x,y+.42,z);
+      parts.box(0xeeb436,.67,.24,.67,x,y+.99,z);
     }
     const mesh=parts.finish();
     mesh.name='old-port-berths';

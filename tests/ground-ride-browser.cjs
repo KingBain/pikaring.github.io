@@ -57,7 +57,10 @@ fs.mkdirSync(out,{recursive:true});
       },n);
       data.side=side;data.samples=[];
       const approach=side==='left'?6:-6;
-      const stops=process.env.REVIEW_SIGNS
+      const stops=process.env.REVIEW_BIRDS
+        ? [['marina',210],['sail',263],['wheel',326],['basin',551],['beacon',853],['river',1110],
+           ['quay',1195],['port',1520],['bend',1760],['canal',1950],['urban',4328]]
+        : process.env.REVIEW_SIGNS
         ? [['port',134+approach],['wheel',324+approach],['beacon',side==='left'?844:805],['canal',1925+approach],
            ['mcgill',3317+approach],['square',3810+approach],['notre-dame',4065+approach],
            ['flag',4335+approach],['boulevard',4402+approach],['cone',4534+approach],
@@ -80,13 +83,16 @@ fs.mkdirSync(out,{recursive:true});
         await frames(8);
         const info=await page.evaluate(()=>{
           const renderer=groundReview,gl=renderer.getContext(),r=__rq.ride;
-          let textured=false,furniture=0,legends=0;
+          let swimming=0,flying=0,wings=0,textured=false,furniture=0,legends=0;
           __rq.scene.traverse(o=>{
             if(o.material?.uniforms?.groundTiles?.value)textured=true;
             if(o.visible && o.name.startsWith('furniture-'))furniture+=o.count;
+            if(o.visible && o.name==='swimming-geese')swimming+=o.count;
+            if(o.visible && o.name==='flying-geese')flying+=o.count;
+            if(o.visible && o.name==='goose-wing')wings+=o.count;
             if(o.name==='street-legends')legends++;
           });
-          return {distance:r.ridden,road:RQ.ride.info(r).roadName,textured,furniture,legends,
+          return {swimming,flying,wings,distance:r.ridden,road:RQ.ride.info(r).roadName,textured,furniture,legends,
             triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,error:gl.getError()};
         });
         assert.equal(info.error,0);
@@ -96,6 +102,11 @@ fs.mkdirSync(out,{recursive:true});
         if(process.env.REVIEW_SIGNS) {
           assert.equal(info.legends,mode==='after'||mode==='webgl1'?1:0);
           if(side==='left' && name==='turn')assert.ok(await page.locator('.turn.urban').isVisible());
+        }
+        if(process.env.REVIEW_BIRDS && mode!=='baseline'){
+          assert.equal(info.wings,2*info.flying);
+          if(name==='marina')assert.ok(info.swimming>0 && info.flying>0);
+          if(name==='urban')assert.equal(info.swimming,0);
         }
         data.samples.push(info);
         await page.screenshot({path:out+'/'+side+'-'+name+'.png'});
@@ -113,6 +124,8 @@ fs.mkdirSync(out,{recursive:true});
           }
           await page.evaluate(()=>{__rq.hour=23});
           await frames(5);
+          if(process.env.REVIEW_BIRDS)assert.ok(await page.evaluate(()=>
+            __rq.scene.children.every(o=>!['flying-geese','swimming-geese','goose-wing'].includes(o.name)||!o.visible)));
           await page.screenshot({path:out+'/'+side+'-night.png'});
           await page.evaluate(()=>{__rq.hour=12});
         }

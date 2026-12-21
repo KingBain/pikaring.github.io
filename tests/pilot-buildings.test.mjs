@@ -368,3 +368,49 @@ test('French street legends and flag faces share one atlas and read from either 
   assert.ok([...uv.array].every(n=>n>=0 && n<=1));
   mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.dispose();
 });
+
+test('geese follow repeatable routes clear of roads, piers and terrain',async()=>{
+  const {scenery}=await import('../ride-on-quest/play/renderer/ui/montreal-scenery.mjs');
+  const {wildlife,swimmer,flightPose,mountWildlife}=await import('../ride-on-quest/play/montreal/wildlife.mjs');
+  const {decodeCover,sample,surface}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
+  const {berths,inBasin}=await import('../ride-on-quest/play/montreal/harbour.mjs');
+  const mask=process.env.SHORE_GRAY && fs.readFileSync(process.env.SHORE_GRAY);
+  const water=mask?(x,z)=>mask[2001*Math.round(z/3)+Math.round(x/3)]>127:wet;
+  const cover=decodeCover(read('old-port.lc')),roads=roadSegments(graph);
+  const build=()=>wildlife(graph,grid,water,cover,scenery(graph,water));
+  const birds=build();
+  assert.deepEqual(birds,build());
+  assert.ok(birds.pools.some(p=>inBasin(p.x,p.z)));
+  assert.ok(birds.flights.some(p=>p.x<2500));
+  for(const p of birds.pools){
+    assert.ok(roads.every(({a,b})=>pointDistance([p.x,p.z],a,b)>=13));
+    for(let j=0;j<36;j++){
+      const {x,z}=swimmer(p,0,2*Math.PI*j/(36*p.rate));
+      assert.ok(water(x,z)||inBasin(x,z));
+      assert.ok([surface.water,surface.unknown].includes(sample(cover,x,z)));
+      assert.ok(!berths.some(([bx,bz,,len,beam,start])=>x+2>=(start??bx-beam/2) &&
+        x-2<=bx+beam/2 && Math.abs(z-bz)<len/2+2));
+    }
+  }
+  for(const p of birds.flights)for(let j=0;j<120;j++){
+    const group=[];
+    for(let i=0;i<p.count;i++){
+      const q=flightPose(p,i,2*Math.PI*j/(120*Math.abs(p.rate)));
+      assert.ok(q.y>groundAt(grid,q.x,q.z)+10);
+      assert.ok(group.every(b=>Math.hypot(b.x-q.x,b.z-q.z)>5));
+      group.push(q);
+    }
+  }
+  const scene=new T.Scene(),update=mountWildlife(T,scene,grid,birds);
+  const wing=scene.getObjectByName('goose-wing');
+  const pose=t=>{
+    update(4841,2945,false,t);
+    assert.ok(wing.count>0 && scene.getObjectByName('swimming-geese').count>0);
+    return wing.instanceMatrix.array.slice();
+  };
+  const first=pose(0);
+  assert.notDeepEqual(first,pose(.1));
+  assert.deepEqual(first,pose(0));
+  update(4841,2945,true,1);
+  assert.ok(scene.children.every(m=>!m.visible && !m.count));
+});

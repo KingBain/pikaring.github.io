@@ -1,3 +1,5 @@
+import {scenery} from '../renderer/ui/montreal-scenery.mjs';
+import {wildlife,mountWildlife} from './wildlife.mjs';
 import {mountSigns} from './street-signs.mjs';
 import {addBlocks} from './blocks.mjs';
 import {furniture} from './furniture.mjs';
@@ -22,7 +24,9 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
     new T.TextureLoader().loadAsync(new URL('facades/atlas.svg',import.meta.url).href),
     loadCover().catch(error=>{console.warn('Using original terrain colours',error);return null;})
   ]);
-  const plants=vegetation(graph,grid,wet,cover,population,landmarks);
+  const seeds=scenery(graph,wet);
+  const birds=wildlife(graph,grid,wet,cover,seeds);
+  const plants=vegetation(graph,grid,wet,cover,population,landmarks,seeds);
   const ground=plantedCover(cover,plants);
   const props=furniture(graph,grid,wet,ground,population,landmarks,plants);
   addBlocks(graph,grid,wet,ground,population,landmarks,plants,props);
@@ -30,7 +34,7 @@ export async function prepareStreet(T,{graph,grid,shore,wet=shoreMask(shore)}) {
     if(!groups.has(b.tile))groups.set(b.tile,[]);
     groups.get(b.tile).push(b);
   }
-  return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover:ground,plants,props};
+  return {graph,grid,shore,footprint,landmarks,population,groups,atlas,cover:ground,plants,props,birds};
 }
 
 // A compressed downtown backdrop west of the quay, in world metres.
@@ -71,6 +75,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   const updateFurniture=mountFurniture(T,scene,assets.props);
   const signs=mountSigns(T,scene,assets.props);
   const updatePlants=mountVegetation(T,scene,assets.plants);
+  const updateBirds=mountWildlife(T,scene,grid,assets.birds);
   const updateHarbour=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
   const updateLandmarks=mountLandmarks(T,scene,landmarks);
   const reference=new T.Mesh(footprint.geometry.clone(),new T.MeshLambertMaterial({color:'#dfd5b8'}));
@@ -147,7 +152,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
     roadContext.restore();roadTexture.needsUpdate=true;
   }
   const cache=new Map();let switches=0;
-  function update(x,z,night=false) {
+  function update(x,z,night=false,time=0) {
     horizon.material.color.setScalar(night ? .19 : 1);
     groundMaterial.uniforms.night.value=night;
     groundPatch(x,z);
@@ -165,6 +170,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
       }
     }
     updatePlants(x,z,night);
+    updateBirds(x,z,night,time);
     updateFurniture(x,z,night);
     if(signs)signs.material.color.setScalar(night ? .6 : 1);
     updateHarbour(x,z,night);

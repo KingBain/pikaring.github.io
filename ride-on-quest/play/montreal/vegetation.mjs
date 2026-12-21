@@ -9,7 +9,7 @@ import {batch} from '../assets/landmark/architecture.mjs';
 // Radii include the widest crown at maximum scale.
 export const plantRadius={maple:3.4,birch:2.4,pine:2.6,shrub:1.7,rocks:2};
 const protectedGround=new Set([S.water,S.road,S.timber,S.quay,S.cobbles,S.gravel]);
-export function vegetation(graph,grid,wet,cover,population,landmarks) {
+export function vegetation(graph,grid,wet,cover,population,landmarks,seeds=scenery(graph,wet)) {
   const roads=roadSegments(graph),items=[];
   const quayIds=new Set(graph.roads.edges.filter(e=>e.name.startsWith('Route verte')).map(e=>e.id));
   const quay=roads.filter(s=>quayIds.has(s.id));
@@ -57,7 +57,7 @@ export function vegetation(graph,grid,wet,cover,population,landmarks) {
   }
 
   // Keep #76's park and bank seeds even without the optional cover file.
-  for(const item of scenery(graph,wet))if(item.kind!=='goose')add(item);
+  for(const item of seeds)if(item.kind!=='goose')add(item);
   // The preview keeps large symbols far from the road. Fill that gap at
   // rider height with smaller groups along Camillien-Houde.
   const climb=new Set(graph.roads.edges.filter(e=>e.name.includes('Camillien-Houde')).map(e=>e.id));

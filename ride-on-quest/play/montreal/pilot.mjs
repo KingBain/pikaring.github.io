@@ -79,7 +79,7 @@ function draw() {
   $('#camera-toggle').textContent=inStreet?'Map view':'Street view';
   const vx=ride.dir*(b[1]-a[1]),vz=ride.dir*(b[0]-a[0]),headingLength=Math.hypot(vx,vz);
   const night = $('#night').checked;
-  const frame = inStreet ? streetView.draw({night,x:pos(1),z:pos(0),dx:vx/headingLength,dz:vz/headingLength}) :
+  const frame = inStreet ? streetView.draw({night,time:lap.ride.clock,x:pos(1),z:pos(0),dx:vx/headingLength,dz:vz/headingLength}) :
     view.draw({...camera,night, yaw:0, pitch:1.2, visible:view.courses.map(c => c.id === courseId)});
   $('#rider').hidden = !running || inStreet;
   $('#rider').style.transform = 'rotate(' + Math.atan2(ride.dir*(b[1]-a[1]),ride.dir*(a[0]-b[0])) + 'rad)';

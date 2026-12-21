@@ -12,7 +12,7 @@ export async function createStreetView(T,canvas,data,courseId='old-port') {
   const camera=new T.PerspectiveCamera(68,1,.1,4000);
   const street=mountStreet(T,scene,assets,courseId,renderer.capabilities.isWebGL2);
   let previousNight=false;
-  function draw({x,z,dx,dz,night=false}) {
+  function draw({x,z,dx,dz,night=false,time=0}) {
     if(previousNight!==night) {
       previousNight=night;
       scene.background.set(night?'#0e1b36':'#b8ccc6');
@@ -27,7 +27,7 @@ export async function createStreetView(T,canvas,data,courseId='old-port') {
     camera.position.set(x,groundAt(grid,x,z)+1.65,z);
     const aheadX=Math.max(0,Math.min(6000,x+dx*20)),aheadZ=Math.max(0,Math.min(6000,z+dz*20));
     camera.lookAt(aheadX,groundAt(grid,aheadX,aheadZ)+2.7,aheadZ);
-    street.update(x,z,night);
+    street.update(x,z,night,time);
     const {chunks,switches}=street.stats();
     renderer.render(scene,camera);
     Object.assign(canvas.dataset,{ready:'true',buildings:String(assets.population.buildings.length),chunks:String(chunks),

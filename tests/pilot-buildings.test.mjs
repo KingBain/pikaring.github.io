@@ -150,3 +150,48 @@ test('Old Port basins approach the road while leaving the beacon and streets dry
   update(1700,3100,true);
   assert.ok(scene.children.every(o=>!o.visible));
 });
+
+test('canopy, canal and park placements are repeatable and respect the street scene',async()=>{
+  const {vegetation,plantedCover,mountVegetation}=await import('../ride-on-quest/play/montreal/vegetation.mjs');
+  const {registry}=await import('../ride-on-quest/play/montreal/landmarks.mjs');
+  const {berths,inBasin}=await import('../ride-on-quest/play/montreal/harbour.mjs');
+  const {decodeCover,surface:S,canopy,sample}=await import('../ride-on-quest/play/montreal/land-cover.mjs');
+  const landmarks=registry(graph,grid,()=>false,[fixed]);
+  const population=populate(graph,grid,wet,[fixed],landmarks);
+  const cover=decodeCover(read('old-port.lc'));
+  const run=data=>vegetation(graph,grid,wet,data,population,landmarks);
+  const plants=run(cover),fallback=run(null);
+  assert.deepEqual(plants,run(cover));
+  const sparse=run(new Uint8Array(cover.length));
+  assert.deepEqual(sparse.slice(0,fallback.length),fallback);
+  assert.ok(sparse.slice(fallback.length).every(p=>p.kind==="rocks"));
+  assert.ok(fallback.some(p=>p.kind==='pine' && p.x<2200));
+  assert.ok(plants.some(p=>p.kind==='shrub' && sample(cover,p.x,p.z)===S.grass));
+  assert.ok(plants.some(p=>p.kind==='maple' && (sample(cover,p.x,p.z)&canopy)));
+  assert.ok(plants.some(p=>p.kind==='rocks'));
+  const segments=roadSegments(graph),plots=[fixed,...landmarks,...population.buildings];
+  for(const {x,z,y,kind} of plants){
+    const p=[x,z],r={rocks:2,shrub:1.7,pine:2.6,birch:2.4,maple:3.4}[kind];
+    assert.equal(y,groundAt(grid,x,z));
+    assert.ok(!wet(x,z) && !inBasin(x,z));
+    assert.ok(!segments.some(s=>pointDistance(p,s.a,s.b)<6+r));
+    assert.ok(!population.reserves.some(q=>Math.hypot(q.x-x,q.z-z)<q.radius+r));
+    assert.ok(!berths.some(([bx,bz,,len,beam,start])=>x+r>=(start??bx-beam/2) &&
+      x-r<=bx+beam/2 && Math.abs(z-bz)<len/2+r));
+    assert.ok(!plots.some(q=>inside(p,q.bounds)));
+  }
+  const lawns=plantedCover(cover,plants);
+  assert.deepEqual(cover,decodeCover(read('old-port.lc')));
+  assert.ok(lawns.some((id,i)=>id!==cover[i]));
+  assert.ok(lawns.every((id,i)=>id===cover[i] || (cover[i]===S.hardscape && id===S.grass)));
+  const scene=new T.Scene(),update=mountVegetation(T,scene,plants);
+  update(4409,4693,false);
+  assert.equal(scene.children.length,5);
+  const visible=()=>scene.children.reduce((n,m)=>n+m.count,0);
+  assert.ok(visible()>0 && visible()<plants.length);
+  const versions=scene.children.map(m=>m.instanceMatrix.version);
+  update(4410,4693,true);
+  assert.deepEqual(scene.children.map(m=>m.instanceMatrix.version),versions);
+  update(1750,2450,false);
+  assert.ok(scene.children.find(m=>m.name==='vegetation-pine').visible);
+});

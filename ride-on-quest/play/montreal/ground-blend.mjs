@@ -1,5 +1,5 @@
 import {grid,surface as S} from './land-cover.mjs';
-import {groundTexture,metres} from './ground-materials.mjs';
+import {groundTexture,groundPixels,metres} from './ground-materials.mjs';
 
 // Own both uploads for one street scene. The decoded grid can be shared
 // between rides, but Three.js objects belong to the mounted view.
@@ -13,6 +13,10 @@ export function groundLayers(T,cover,webgl2) {
   const tiles=groundTexture(T);
   return {
     uniforms:{coverIds:{value:ids},groundTiles:{value:tiles}},
+    recolour(palette){
+      tiles.image.data=groundPixels(palette);
+      tiles.needsUpdate=true;
+    },
     dispose(){ids.dispose();tiles.dispose();}
   };
 }

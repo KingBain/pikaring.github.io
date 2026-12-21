@@ -1,3 +1,5 @@
+import {climate,seasons,mountWeather,tintSky} from "../ride-on-quest/play/montreal/seasons.mjs";
+import {mountVegetation} from "../ride-on-quest/play/montreal/vegetation.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -94,4 +96,49 @@ test('street terrain allocates nothing without cover or WebGL2 and releases both
   for(const t of [ids,tiles])t.addEventListener('dispose',()=>released.push(t));
   layers.dispose();
   assert.deepEqual(released,[ids,tiles]);
+});
+
+test('season changes preserve painted roads, tree positions and the original summer colours',()=>{
+  const layers=groundLayers(T,new Uint8Array(grid.width*grid.height),true);
+  const tiles=layers.uniforms.groundTiles.value;
+  const scene=new T.Scene(),update=mountVegetation(T,scene,[{kind:'maple',x:10,y:0,z:20,angle:0}]);
+  update(10,20,false);
+  const [tree]=scene.children,geometry=tree.geometry;
+  const matrix=tree.instanceMatrix.array.slice(),original=geometry.attributes.color.array.slice();
+  for(const season of ['spring','autumn','winter','summer']){
+    const {plants,ground}=seasons[season];
+    layers.recolour(ground);
+    update.recolour(plants);
+    assert.equal(layers.uniforms.groundTiles.value,tiles);
+    assert.deepEqual(layer(tiles.image.data,S.road),layer(pixels,S.road));
+    assert.equal(geometry,tree.geometry);
+    assert.deepEqual(matrix,tree.instanceMatrix.array);
+    const compare=season==='summer'?assert.deepEqual:assert.notDeepEqual;
+    compare(geometry.attributes.color.array,original);
+    compare(layer(tiles.image.data,S.grass),layer(pixels,S.grass));
+  }
+  layers.dispose();
+});
+
+test('local weather defaults, overrides and low effects share a single particle buffer',()=>{
+  assert.deepEqual(climate({season:'constructor',weather:'bad'}),climate({}));
+  assert.deepEqual(['spring','summer','autumn','winter'].map(season=>climate({season}).effect),
+    ['rain','clear','leaves','snow']);
+  assert.equal(climate({season:'winter',weather:'rain'}).effect,'rain');
+  const scene=new T.Scene(),update=mountWeather(T,scene);
+  update('clear',0,false);
+  assert.equal(scene.children.length,0);
+  update('snow',5,false);
+  const [mesh]=scene.children;
+  assert.equal(mesh.geometry.drawRange.count,1200);
+  update('leaves',7,true);
+  assert.equal(mesh.geometry.drawRange.count,260);
+  assert.equal(mesh.material.uniforms.seconds.value,7);
+  assert.equal(scene.children.length,1);
+  update(climate({season:'winter',weather:'rain',lowEffects:true}).effect,7,true);
+  assert.equal(mesh.visible,false);
+  const night={zenith:[0,0,.1],horizon:[0,0,.2],sun:0,sunI:.4,night:1,glow:0};
+  const original=structuredClone(night);
+  tintSky(night,climate({season:'spring'}));
+  assert.deepEqual(night,original);
 });

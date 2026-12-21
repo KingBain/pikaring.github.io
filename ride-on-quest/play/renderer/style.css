@@ -1067,6 +1067,10 @@ body:has(.end-choice) .turn { bottom: 2%; }
 .boot-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f3dc8a; font-size: 20px; letter-spacing: .1em; background: #000; z-index: 5; }
 
 /* 設定の「遊び方・規約」のボタン（2026-11-12） */
+#settings .montreal-climate { display: grid; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#settings .montreal-climate h2 { margin: 0; font-size: 1em; color: #f3dc8a; }
+#settings .montreal-climate select { margin-left: auto; width: 62%; min-height: 32px; background: #1f1b2b; color: white; border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+#settings .montreal-climate select:disabled { opacity: .55; }
 #settings .page-links { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 戦闘の読み方の説明（最初の戦闘で 1 回だけ。2026-11-12 売る前の見直し B4。battle-view.js の tipShow）：上のまん中に小さく（下の「○○RPMで まわせ！」の窓とドラムにかけない） */

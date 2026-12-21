@@ -121,10 +121,12 @@ export function plantedCover(cover,items) {
 }
 
 // One reusable low-poly silhouette per species, with baked face shading.
-function model(T,kind) {
+function model(T,kind,palette={}) {
+  let tier=0;
   const {part,finish}=batch(T);
   // Open trunks and overlapping tiers omit hidden caps.
   function drum(color,top,bottom,height,y,n,x=0,z=0) {
+    if(bottom>=.4)color=palette[kind]?.[tier++]??color;
     const open=y>1 && (bottom<.4 || (y>=6 && y<7));
     part(new T.CylinderGeometry(top,bottom,height,n,1,open),color,x,y,z);
   }
@@ -158,5 +160,21 @@ function model(T,kind) {
 }
 
 export function mountVegetation(T,scene,items) {
-  return mountInstances(T,scene,items,'vegetation',model);
+  const models=new Map();
+  const update=mountInstances(T,scene,items,'vegetation',(T,kind)=>{
+    const mesh=model(T,kind);
+    models.set(kind,mesh.geometry);
+    return mesh;
+  });
+  // Keep instance matrices, geometry and materials when the season changes.
+  update.recolour=palette=>{
+    for(const [kind,geometry] of models){
+      const source=model(T,kind,palette);
+      geometry.attributes.color.copyArray(source.geometry.attributes.color.array);
+      geometry.attributes.color.needsUpdate=true;
+      source.geometry.dispose();
+      source.material.dispose();
+    }
+  };
+  return update;
 }

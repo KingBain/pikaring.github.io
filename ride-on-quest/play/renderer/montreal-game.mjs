@@ -1,3 +1,4 @@
+import {climate,seasonSettings} from '../montreal/seasons.mjs';
 import {loadTerrain} from './ui/montreal-view3d.mjs';
 import {prepareStreet,mountStreet} from '../montreal/street-scene.mjs';
 import {groundAt} from '../montreal/streets.mjs';
@@ -56,5 +57,10 @@ export async function loadGame(RQ,T) {
   const assets=await prepareStreet(T,{grid,graph,shore:shore.image});
   RQ.mapData=map;
   RQ.data.WORLD.island='Montréal';
-  RQ.montreal={encounter:portEncounter,net,grid,groundAt:(x,z)=>groundAt(grid,x,z),mount:(scene,webgl2)=>mountStreet(T,scene,assets,'old-port',webgl2)};
+  const environment=climate({});
+  RQ.montreal={encounter:portEncounter,net,grid,seasonSettings,
+    applySettings(settings){Object.assign(environment,climate(settings));},
+    groundAt:(x,z)=>groundAt(grid,x,z),
+    mount:(scene,webgl2)=>mountStreet(T,scene,assets,'old-port',webgl2,environment)};
+
 }

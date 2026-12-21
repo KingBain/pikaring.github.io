@@ -1,3 +1,4 @@
+import {seasons,mountWeather,tintSky} from './seasons.mjs';
 import {scenery} from '../renderer/ui/montreal-scenery.mjs';
 import {wildlife,mountWildlife} from './wildlife.mjs';
 import {mountSigns} from './street-signs.mjs';
@@ -63,7 +64,7 @@ export function downtown(T) {
   return mesh;
 }
 
-export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
+export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false,environment={season:'summer',effect:'clear'}) {
   const {graph,grid,shore,footprint,landmarks,groups}=assets;
   const scene=new T.Group();
   parent.add(scene);
@@ -74,6 +75,8 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   scene.add(horizon);
   const updateFurniture=mountFurniture(T,scene,assets.props);
   const signs=mountSigns(T,scene,assets.props);
+  const updateWeather=mountWeather(T,scene);
+  let season='summer';
   const updatePlants=mountVegetation(T,scene,assets.plants);
   const updateBirds=mountWildlife(T,scene,grid,assets.birds);
   const updateHarbour=mountHarbour(T,scene,(x,z)=>groundAt(grid,x,z));
@@ -85,10 +88,10 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
   const roadContext=roadCanvas.getContext('2d');
   const roadTexture=new T.CanvasTexture(roadCanvas);roadTexture.flipY=false;roadTexture.minFilter=T.LinearFilter;roadTexture.generateMipmaps=false;
   const layers=groundLayers(T,assets.cover,webgl2);
-  const groundMaterial=new T.ShaderMaterial({uniforms:{...layers?.uniforms,night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
+  const groundMaterial=new T.ShaderMaterial({uniforms:{...layers?.uniforms,season:{value:0},night:{value:false},shore:{value:shoreTexture},roads:{value:roadTexture},origin:{value:new T.Vector2()},extent:{value:new T.Vector2()}},
     vertexShader:`varying vec2 p; varying vec3 norm; varying float depth,vHeight;
       void main(){p=position.xz;vHeight=position.y;norm=normal;vec4 v=modelViewMatrix*vec4(position,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:`uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
+    fragmentShader:`uniform float season;uniform bool night;uniform sampler2D shore,roads;uniform vec2 origin,extent;varying vec2 p;varying vec3 norm;varying float depth,vHeight;
       ${layers?groundGLSL:''}
       void main(){float wet=texture2D(shore,(p/3.+.5)/2001.).r;
       float light=.83+.17*dot(normalize(norm),normalize(vec3(-.4,1.,-.4)));
@@ -115,6 +118,22 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
       vec3 color=mix(land,river,wet);
       color=mix(color,vec3(.27,.42,.27)*light,smoothstep(65.,120.,vHeight));
       ${layers?'color=groundColour(p,color,light,wet,ink);':'color=mix(color,ink.rgb,ink.a);'}
+      // Keep the painted road, yellow route and shoreline outside snow cover.
+      // This also works without the optional WebGL2 texture array.
+      if(season>0. && ink.a<1.){
+        float landMask=(1.-wet)*(1.-ink.a);
+        vec2 cell=floor(p*1.4);
+        float fleck=fract(dot(cell,vec2(.73,.49)));
+        float thaw=sin(p.x*.48+p.y*.24)+sin(p.y*.86-p.x*.12)+fleck*.55;
+        vec3 snow=vec3(.83,.90,.96)*light+fleck*.045;
+        if(season==1.){
+          color=mix(color,snow,smoothstep(1.62,2.15,thaw)*landMask*.88);
+        }else if(season==2.){
+          color=mix(color,vec3(.84,.43,.12),landMask*step(.955,fleck)*.62);
+        }else{
+          color=mix(color,snow,landMask*(.53+.12*thaw));
+        }
+      }
       if(night) {
         color*=vec3(.23,.32,.49);
         if(ink.a>.5)color+=vec3(.07,.08,.09)+vec3(.55,.32,.09)*smoothstep(.06,.16,ink.r-ink.g);
@@ -152,7 +171,15 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
     roadContext.restore();roadTexture.needsUpdate=true;
   }
   const cache=new Map();let switches=0;
-  function update(x,z,night=false,time=0) {
+  function update(x,z,night=false,time=0,battle=false) {
+    if(environment.season!==season){
+      season=environment.season;
+      const palette=seasons[season];
+      layers?.recolour(palette.ground);
+      updatePlants.recolour(palette.plants);
+      groundMaterial.uniforms.season.value=['summer','spring','autumn','winter'].indexOf(season);
+    }
+    updateWeather(battle?'clear':environment.effect,time,night);
     horizon.material.color.setScalar(night ? .19 : 1);
     groundMaterial.uniforms.night.value=night;
     groundPatch(x,z);
@@ -176,7 +203,7 @@ export function mountStreet(T,parent,assets,courseId='old-port',webgl2=false) {
     updateHarbour(x,z,night);
     updateLandmarks(x,z,undefined,night);
   }
-  return {update,stats:()=>({chunks:cache.size,switches}),dispose(){
+  return {update,tintSky:sky=>tintSky(sky,environment),stats:()=>({chunks:cache.size,switches}),dispose(){
     parent.remove(scene);
     layers?.dispose();
     signs?.material.map.dispose();

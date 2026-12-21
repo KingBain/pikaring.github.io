@@ -1046,6 +1046,7 @@
       const TD = root.RQ.tod; if (!TD) return;
       TD.sec += dt;
       const S = TD.sky(root.__rq.hour != null ? root.__rq.hour : TD.hourAt(TD.sec)); LAMPU.value = S.night;
+      if (street) street.tintSky(S);
       skyHorizon.setRGB(...S.horizon); SKY_C.copy(skyHorizon);
       hemi.color.copy(hemiSkyC.setRGB(...S.hemiSky)); hemi.groundColor.copy(hemiGroundC.setRGB(...S.hemiGround)); hemiBase = S.hemiI;
       const lead = S.night > 0.5 ? S.moonDir : S.sunDir; sun.color.copy(sunColC.setRGB(...S.sunCol)); sun.position.set(lead[0], lead[1] + 0.25, lead[2]); sunBase = S.sunI;
@@ -1350,7 +1351,7 @@
       }
       root.__rq.camInHouse = featView ? featView.near(camPos.x, camPos.z, 0.5) : 0;   // テスト用：カメラが家（の壁から 0.5 m 以内）にあるか
       cave(dt, camPos, here);
-      if (street) street.update(here.x,here.z,lastNight > .5,ride.clock);
+      if (street) street.update(here.x,here.z,lastNight > .5,ride.clock,zoomTo > 0);
       if (draw) renderer.render(scene, camera);
     }
     function dispose() {

@@ -110,6 +110,10 @@ function boot() {
   $('#difficulty').value = settings.difficulty;
   $('#week-goal').value = settings.weekGoal;
   $('#gfx').value = settings.gfx;
+  if (city) {
+    city.seasonSettings($('#settings .box'), settings, saveSettings);
+    city.applySettings(settings);
+  }
   $('#photos').checked = settings.photos !== false;
   $('#player-name').value = settings.playerName;
   // 名前の欄（2026-11-11 見直し A6）：ゴースト共有サーバーと同じ確かめ（renderer/game/namecheck.js）をその場でして、通らない名前は知らせて保存しない（前の名前のまま）。
@@ -133,6 +137,7 @@ function boot() {
   function saveSettings() {
     Object.assign(settings, { ftp: +$('#ftp').value, hrMax: +$('#hr-max').value || 185, difficulty: $('#difficulty').value, weekGoal: $('#week-goal').value, gfx: $('#gfx').value, photos: $('#photos').checked, effect: +$('#effect').value, dots: +$('#dots').value, playerName: nameNow(), shareUrl: RQ.shareCore.baseUrl($('#share-url').value) || '', shareAuto: $('#share-auto').checked, reportMode: $('#report-mode').value === 'server' ? 'server' : 'local',
       bgmVol: +$('#bgm-vol').value, sfxVol: +$('#sfx-vol').value, bgmOn: $('#bgm-on').checked, sfxOn: $('#sfx-on').checked, sfxType: $('#sfx-type').checked, sfxCue: $('#sfx-cue').checked, ergOn: $('#erg-on').checked });
+    if (city) city.applySettings(settings);
     saveJSON(SETTINGS_KEY, settings);
     RQ.music.setVolumes(settings); RQ.sfx.setOptions(settings);
   }
